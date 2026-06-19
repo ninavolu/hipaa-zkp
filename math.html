@@ -1,0 +1,1434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Math Behind the Proof: HIPAA-ZKP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<style>
+  :root{
+    --bg: #241f1b;
+    --bg-soft: #2f2823;
+    --bg-card: rgba(250,246,238,0.03);
+    --cream: #faf6ee;
+    --cream-dim: #c9bcac;
+    --ink: #2a2420;
+    --coral: #f0653f;
+    --coral-dim: #b8472b;
+    --gold: #f5b942;
+    --line: rgba(250,246,238,0.10);
+    --shadow-1: 0 1px 3px rgba(0,0,0,0.25), 0 1px 2px rgba(0,0,0,0.35);
+    --shadow-3: 0 14px 32px rgba(0,0,0,0.35), 0 6px 12px rgba(0,0,0,0.25);
+    --shadow-5: 0 26px 60px rgba(0,0,0,0.45), 0 12px 20px rgba(0,0,0,0.3);
+    --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-silk: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  }
+  *{ box-sizing: border-box; margin:0; padding:0; }
+  html{ scroll-behavior: smooth; }
+  body{
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    background: var(--bg);
+    color: var(--cream);
+    line-height: 1.7;
+    overflow-x: hidden;
+  }
+  h1,h2,h3,h4{ font-family: 'Fraunces', serif; font-weight: 600; letter-spacing: -0.01em; }
+  .mono{ font-family: 'Space Mono', monospace; }
+  code, .code{ font-family: 'JetBrains Mono', monospace; }
+
+  .wrap{ max-width: 1080px; margin: 0 auto; padding: 0 32px; }
+  section{ position: relative; padding: 90px 0; border-bottom: 1px solid var(--line); }
+  section:last-of-type{ border-bottom: none; }
+
+  /* ---------- Nav ---------- */
+  nav{
+    position: fixed; top: 18px; left: 0; right: 0; z-index: 100;
+    display: flex; justify-content: center; pointer-events: none;
+  }
+  nav .wrap{
+    pointer-events: auto;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 32px;
+    width: min(880px, calc(100% - 64px));
+    padding: 14px 28px;
+    border-radius: 999px;
+    background: rgba(36,31,27,0.62);
+    backdrop-filter: blur(18px) saturate(140%);
+    border: 1px solid var(--line);
+    border-top: 1px solid rgba(255,255,255,0.14);
+    box-shadow: var(--shadow-3);
+    transition: transform 0.4s var(--ease-out-expo), box-shadow 0.4s ease, background 0.4s ease;
+  }
+  nav .wrap:hover{ transform: translateY(-2px); box-shadow: var(--shadow-5); background: rgba(36,31,27,0.78); }
+  .logo{
+    font-family: 'Fraunces', serif; font-weight: 700; font-size: 1.05rem;
+    letter-spacing: -0.01em; color: var(--cream);
+    display: flex; align-items: center; gap: 10px; white-space: nowrap;
+    text-decoration: none;
+  }
+  .logo .dot{
+    width: 10px; height: 10px; border-radius: 2px; background: var(--coral);
+    transform: rotate(45deg); box-shadow: 0 0 0 4px rgba(240,101,63,0.18);
+    transition: transform 0.5s ease;
+  }
+  .logo:hover .dot{ transform: rotate(225deg) scale(1.15); }
+  .navlinks{ display: flex; gap: 26px; font-size: 0.86rem; }
+  .navlinks a{
+    color: var(--cream-dim); text-decoration: none; position: relative; padding-bottom: 4px;
+    transition: color 0.3s var(--ease-silk); white-space: nowrap;
+  }
+  .navlinks a::after{
+    content:''; position:absolute; left:0; bottom:0; width:0; height:1px;
+    background: var(--coral); transition: width 0.35s var(--ease-out-expo);
+  }
+  .navlinks a:hover{ color: var(--cream); }
+  .navlinks a:hover::after{ width: 100%; }
+  @media (max-width: 760px){ .navlinks{ display: none; } }
+
+  /* ---------- Hero ---------- */
+  .hero{ padding-top: 170px; padding-bottom: 80px; }
+  .hero::before{
+    content:'';
+    position: absolute; top: -100px; right: -220px;
+    width: 600px; height: 600px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(245,185,66,0.12), transparent 70%);
+    pointer-events: none;
+  }
+  .eyebrow{
+    display: inline-flex; align-items: center; gap: 10px;
+    font-family: 'Space Mono', monospace; font-size: 0.78rem;
+    letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--coral); border: 1px solid var(--coral-dim);
+    border-radius: 999px; padding: 6px 16px; margin-bottom: 28px;
+  }
+  .hero h1{ font-size: clamp(2.4rem, 5.6vw, 4rem); line-height: 1.1; max-width: 760px; }
+  .hero p.lead{ margin-top: 24px; font-size: 1.12rem; max-width: 680px; color: var(--cream-dim); }
+
+  /* TOC */
+  .quickref{
+    margin-top: 56px;
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 28px 32px;
+  }
+  .quickref .qr-title{
+    font-family: 'Space Mono', monospace; font-size: 0.76rem;
+    letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold);
+    margin-bottom: 18px;
+  }
+  .qr-grid{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  @media (max-width: 860px){ .qr-grid{ grid-template-columns: 1fr; } }
+  .qr-cell{
+    border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px;
+    background: rgba(0,0,0,0.18);
+  }
+  .qr-cell .qr-label{
+    font-size: 0.78rem; color: var(--coral); font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 10px;
+  }
+  .qr-cell .katex{ font-size: 0.92em; }
+
+  .toc{
+    margin-top: 32px;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+  }
+  .toc a{
+    display: block; text-decoration: none; color: var(--cream);
+    background: var(--bg-card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px 18px;
+    font-size: 0.88rem;
+    transition: transform 0.3s var(--ease-out-expo), border-color 0.3s ease, background 0.3s ease;
+  }
+  .toc a:hover{ transform: translateY(-3px); border-color: var(--coral-dim); background: rgba(240,101,63,0.07); }
+  .toc .toc-num{ font-family: 'Space Mono', monospace; color: var(--gold); font-size: 0.74rem; display: block; margin-bottom: 4px; }
+  @media (max-width: 760px){ .toc{ grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 500px){ .toc{ grid-template-columns: 1fr; } }
+
+  /* ---------- Section headers ---------- */
+  .kicker{
+    font-family: 'Space Mono', monospace; font-size: 0.76rem;
+    letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold);
+    margin-bottom: 14px; display: flex; align-items: center; gap: 10px;
+  }
+  .kicker .step-pill{
+    background: var(--coral); color: var(--ink); border-radius: 999px;
+    padding: 2px 10px; font-size: 0.72rem;
+  }
+  h2.sec-title{ font-size: clamp(1.7rem, 3.6vw, 2.4rem); max-width: 760px; margin-bottom: 18px; }
+  .sec-intro{ color: var(--cream-dim); max-width: 740px; font-size: 1.02rem; margin-bottom: 36px; }
+  .sec-intro + .sec-intro{ margin-top: -20px; }
+  p.body-p{ color: var(--cream-dim); font-size: 1rem; margin-bottom: 18px; max-width: 740px; }
+  p.body-p strong{ color: var(--cream); }
+  p.body-p em{ color: var(--gold); font-style: italic; }
+
+  /* ---------- Math blocks ---------- */
+  .math-block{
+    background: rgba(0,0,0,0.28);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--coral);
+    border-radius: 10px;
+    padding: 22px 28px;
+    margin: 24px 0;
+    overflow-x: auto;
+    font-size: 1.05rem;
+  }
+  .math-block.center{ text-align: center; }
+  .math-note{
+    font-size: 0.85rem; color: var(--cream-dim); margin-top: -10px; margin-bottom: 24px;
+    font-style: italic;
+  }
+  .katex{ color: var(--cream); }
+  .katex .mathrm, .katex .mathit{ color: var(--cream); }
+
+  /* ---------- Code blocks ---------- */
+  .codeblock{
+    background: rgba(0,0,0,0.32);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin: 20px 0;
+    overflow-x: auto;
+    font-size: 0.85rem;
+    line-height: 1.6;
+    color: #e8dcc8;
+  }
+  .codeblock .c-comment{ color: #8a7f70; }
+  .codeblock .c-kw{ color: var(--coral); }
+  .codeblock .c-num{ color: var(--gold); }
+  .codeblock .c-fn{ color: #9fd0c5; }
+
+  /* ---------- Constraint cards ---------- */
+  .constraint-card{
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-top: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px;
+    padding: 28px 32px;
+    margin-bottom: 24px;
+    transition: transform 0.4s var(--ease-out-expo), box-shadow 0.4s ease, border-color 0.4s ease;
+  }
+  .constraint-card:hover{ transform: translateY(-4px); box-shadow: var(--shadow-3); border-color: var(--coral-dim); }
+  .constraint-card h3{ font-size: 1.18rem; margin-bottom: 6px; display: flex; align-items: center; gap: 12px; }
+  .constraint-card h3 .c-num{
+    font-family: 'Space Mono', monospace; font-size: 0.8rem;
+    background: var(--coral); color: var(--ink); border-radius: 8px;
+    padding: 3px 9px; flex-shrink: 0;
+  }
+  .constraint-card .constraint-circuit{
+    font-family: 'Space Mono', monospace; font-size: 0.82rem;
+    color: var(--gold); margin: 10px 0 16px; opacity: 0.85;
+  }
+
+  /* ---------- Plain-language callouts ---------- */
+  .plain-box{
+    background: rgba(245,185,66,0.07);
+    border: 1px solid rgba(245,185,66,0.22);
+    border-radius: 14px;
+    padding: 22px 26px;
+    margin: 24px 0 32px;
+  }
+  .plain-box .plain-label{
+    font-family: 'Space Mono', monospace; font-size: 0.74rem;
+    letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold);
+    margin-bottom: 10px; display: block;
+  }
+  .plain-box p{ color: var(--cream); font-size: 0.96rem; }
+  .plain-box p + p{ margin-top: 10px; }
+
+  /* ---------- Two-column ---------- */
+  .twocol{ display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; }
+  @media (max-width: 860px){ .twocol{ grid-template-columns: 1fr; } }
+
+  /* ---------- Property cards ---------- */
+  .prop-grid{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 32px; }
+  @media (max-width: 860px){ .prop-grid{ grid-template-columns: 1fr; } }
+  .prop-card{
+    background: var(--bg-card); border: 1px solid var(--line);
+    border-radius: 16px; padding: 28px;
+    transition: transform 0.4s var(--ease-out-expo), box-shadow 0.4s ease;
+  }
+  .prop-card:hover{ transform: translateY(-6px); box-shadow: var(--shadow-3); }
+  .prop-card .prop-title{ font-family: 'Fraunces', serif; font-size: 1.15rem; margin-bottom: 10px; color: var(--coral); }
+  .prop-card p{ color: var(--cream-dim); font-size: 0.92rem; }
+  .prop-card p.formal{ font-style: italic; color: var(--gold); font-size: 0.85rem; margin-bottom: 12px; }
+
+  /* ---------- Field constant box ---------- */
+  .field-box{
+    background: rgba(245,185,66,0.06);
+    border: 1px solid rgba(245,185,66,0.25);
+    border-radius: 12px; padding: 20px 24px; margin: 24px 0;
+    font-family: 'JetBrains Mono', monospace; font-size: 0.82rem;
+    color: var(--gold); word-break: break-all; line-height: 1.8;
+  }
+  .field-box .label{
+    display: block; font-family: 'Space Mono', monospace; font-size: 0.7rem;
+    text-transform: uppercase; letter-spacing: 0.1em; color: var(--cream-dim);
+    margin-bottom: 8px;
+  }
+
+  /* ---------- Hero diagram step row ---------- */
+  .pipeline{
+    margin-top: 56px; display: flex; align-items: center; gap: 0;
+    flex-wrap: wrap; overflow-x: auto; padding-bottom: 8px;
+  }
+  .pipeline .pstep{
+    flex: 1; min-width: 140px;
+    background: var(--bg-card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 16px 14px; text-align: center;
+    font-size: 0.8rem; color: var(--cream-dim);
+  }
+  .pipeline .pstep strong{ display: block; color: var(--cream); font-size: 0.92rem; margin-bottom: 4px; }
+  .pipeline .parrow{ color: var(--coral); font-size: 1.2rem; padding: 0 12px; flex-shrink: 0; }
+  @media (max-width: 760px){
+    .pipeline{ flex-direction: column; align-items: stretch; }
+    .pipeline .parrow{ transform: rotate(90deg); padding: 6px 0; align-self: center; }
+  }
+
+  /* ---------- Footer ---------- */
+  footer{ padding: 60px 0 50px; }
+  .footer-grid{ display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 32px; }
+  footer p{ color: var(--cream-dim); font-size: 0.92rem; max-width: 460px; }
+  .footer-meta{ text-align: right; }
+  .footer-meta a{ color: var(--coral); text-decoration: none; }
+  .footer-meta a:hover{ text-decoration: underline; }
+  @media (max-width: 760px){ .footer-grid{ flex-direction: column; align-items: flex-start; } .footer-meta{ text-align: left; } }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a href="index.html" class="logo"><span class="dot"></span> HIPAA · ZKP</a>
+    <div class="navlinks">
+      <a href="#fields">Fields &amp; Circuits</a>
+      <a href="#r1cs">R1CS</a>
+      <a href="#setup">Trusted Setup</a>
+      <a href="#proof">Proof &amp; Verify</a>
+      <a href="#poseidon">Poseidon</a>
+      <a href="#security">Guarantees</a>
+    </div>
+    <a href="index.html" class="logo" style="font-size:0.82rem; opacity:0.8;">&larr; Back</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">Technical deep dive: no hand-waving</div>
+    <h1>The math behind the proof, end to end.</h1>
+    <p class="lead">
+      The landing page says "the sponsor checks a proof and learns nothing else." This page
+      derives exactly what that proof is, made of, why checking it works, and why it can't
+      be faked. It uses the real circuit from this project
+      (<code class="code">circuits/eligibility.circom</code>) as the running example.
+    </p>
+    <div class="quickref">
+      <div class="qr-title">Quick reference: the formulas this circuit actually uses</div>
+      <div class="qr-grid">
+        <div class="qr-cell">
+          <div class="qr-label">Field arithmetic</div>
+          \( \mathbb{F}_p = \{0,1,\dots,p-1\} \)<br>
+          \( a+b \bmod p,\quad a \cdot b \bmod p \)<br>
+          \( a^{-1} \equiv a^{p-2} \bmod p \)\ (Fermat)
+        </div>
+        <div class="qr-cell">
+          <div class="qr-label">R1CS, matrix form</div>
+          \( (A w) \circ (B w) = C w \)<br>
+          \( \langle A_j, w\rangle \cdot \langle B_j, w \rangle = \langle C_j, w \rangle \)
+        </div>
+        <div class="qr-cell">
+          <div class="qr-label">QAP divisibility</div>
+          \( A(x)B(x) - C(x) = H(x)Z(x) \)<br>
+          \( Z(x) = \prod_{j=1}^{n}(x-r_j) \)
+        </div>
+        <div class="qr-cell">
+          <div class="qr-label">Pairing</div>
+          \( e: G_1 \times G_2 \to G_T \)<br>
+          \( e([x]_1,[y]_2) = e([1]_1,[1]_2)^{xy} \)
+        </div>
+        <div class="qr-cell">
+          <div class="qr-label">Groth16 verification</div>
+          \( e(A,B) = e([\alpha]_1,[\beta]_2) \cdot e(\mathrm{IC},[\gamma]_2) \cdot e(C,[\delta]_2) \)
+        </div>
+        <div class="qr-cell">
+          <div class="qr-label">Toxic waste &amp; sizes</div>
+          \( \tau,\alpha,\beta,\gamma,\delta \xleftarrow{\$} \mathbb{F}_p \)<br>
+          Proof \( \pi=(A,B,C) \approx \) 256 bytes
+        </div>
+      </div>
+    </div>
+
+    <div class="toc">
+      <a href="#fields"><span class="toc-num">01</span>Finite fields &amp; arithmetic circuits</a>
+      <a href="#r1cs"><span class="toc-num">02</span>R1CS: encoding the rules as equations</a>
+      <a href="#circuit"><span class="toc-num">03</span>This circuit, constraint by constraint</a>
+      <a href="#qap"><span class="toc-num">04</span>R1CS &rarr; QAP (polynomials)</a>
+      <a href="#setup"><span class="toc-num">05</span>Groth16 trusted setup</a>
+      <a href="#proof"><span class="toc-num">06</span>Generating &amp; verifying the proof</a>
+      <a href="#poseidon"><span class="toc-num">07</span>The Poseidon hash</a>
+      <a href="#security"><span class="toc-num">08</span>What "secure" actually means here</a>
+    </div>
+  </div>
+</header>
+
+<section id="fields">
+  <div class="wrap">
+    <div class="kicker"><span class="step-pill">01</span> Foundations</div>
+    <h2 class="sec-title">Everything is arithmetic on one giant prime number.</h2>
+    <p class="sec-intro">
+      A SNARK doesn't operate on "integers" the way a normal program does. Every value
+      (age, a diagnosis code, a hash, the proof itself) is an element of a finite field
+      <span>\(\mathbb{F}_p\)</span>: the integers <span>\(0\)</span> through <span>\(p-1\)</span>,
+      where all addition and multiplication wraps around modulo a fixed prime <span>\(p\)</span>.
+    </p>
+    <p class="body-p">
+      This project uses the BN128 (also called BN254 / alt_bn128) curve, the same one Ethereum's
+      precompiles support. Its scalar field modulus, the <span>\(p\)</span> every number
+      in this system lives under, is:
+    </p>
+    <div class="field-box">
+      <span class="label">p (BN254 scalar field)</span>
+      21888242871839275222246405745257275088548364400416034343698204186575808495617
+    </div>
+    <p class="body-p">
+      That's roughly <span>\(2.19 \times 10^{76}\)</span>, a 254-bit number. An
+      <strong>arithmetic circuit</strong> is a directed graph of only two gate types,
+      addition and multiplication, defined over this field. Circom is a language for describing
+      such circuits; when you compile <code class="code">eligibility.circom</code>, every line
+      becomes some combination of <span>\(+\)</span> and <span>\(\times\)</span> gates wired
+      together.
+    </p>
+    <p class="body-p">
+      The catch: a finite field has <strong>no built-in notion of "greater than."</strong>
+      <span>\(17 + 1 = 18\)</span> wraps around just like any other addition. There's no
+      sign, no ordering, nothing that says 18 is "less than" 65 in a way a circuit can directly
+      test. Section 03 shows how the circuit fakes ordering using only <span>\(+\)</span> and
+      <span>\(\times\)</span>.
+    </p>
+    <div class="pipeline">
+      <div class="pstep"><strong>Circom source</strong>eligibility.circom: human-readable rules</div>
+      <div class="parrow">&rarr;</div>
+      <div class="pstep"><strong>R1CS</strong>thousands of (a·s)(b·s)=(c·s) equations</div>
+      <div class="parrow">&rarr;</div>
+      <div class="pstep"><strong>QAP</strong>one polynomial divisibility check</div>
+      <div class="parrow">&rarr;</div>
+      <div class="pstep"><strong>Groth16 proof</strong>3 elliptic curve points, ~256 bytes</div>
+    </div>
+
+    <div class="plain-box" style="margin-top: 40px;">
+      <span class="plain-label">Why a prime? Why does 1/a exist here?</span>
+      <p>
+        In ordinary integers mod 6, "dividing by 2" is impossible: no integer times 2 gives
+        1 mod 6, so 2 has no inverse. A <strong>prime</strong> modulus fixes this. When
+        <span>\(p\)</span> is prime, every non-zero element <span>\(a\)</span> is coprime to
+        <span>\(p\)</span>, so by Bezout's theorem, there's always an integer <span>\(b\)</span>
+        with <span>\(ab \equiv 1 \pmod p\)</span>. That <span>\(b\)</span> is <span>\(a^{-1}\)</span>.
+        A concrete small example: in <span>\(\mathbb{F}_{19}\)</span>,
+        <span>\(3^{-1} = 13\)</span> because <span>\(3 \times 13 = 39 = 2 \times 19 + 1 \equiv 1\)</span>.
+      </p>
+      <p style="margin-top: 10px;">
+        <strong>Fermat's little theorem</strong> gives a formula that works for any prime <span>\(p\)</span>:
+        <span>\(a^{-1} \equiv a^{p-2} \pmod p\)</span>. It follows from the fact that
+        <span>\(a^{p-1} \equiv 1 \pmod p\)</span> for any non-zero <span>\(a\)</span>, so
+        <span>\(a \cdot a^{p-2} = a^{p-1} = 1\)</span>. This is how division is computed inside
+        the BN254 field, exponentiation with a huge exponent using repeated squaring, roughly
+        254 multiplications.
+      </p>
+      <p style="margin-top: 10px;">
+        The BN254 prime is chosen specifically to match the scalar field of the BN128 elliptic
+        curve, making the curve's group order and this field compatible. That compatibility is
+        what makes the pairing in Section 05 possible. A different, arbitrary prime would break
+        the pairing equation entirely.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section id="r1cs">
+  <div class="wrap">
+    <div class="kicker"><span class="step-pill">02</span> Encoding rules as equations</div>
+    <h2 class="sec-title">R1CS: every rule becomes (a·s)(b·s) = (c·s).</h2>
+    <p class="sec-intro">
+      A Rank-1 Constraint System represents the whole circuit as one big list of "witness"
+      values and a set of multiplication constraints over them.
+    </p>
+    <p class="body-p">
+      First, every signal in the circuit (inputs, outputs, and every intermediate value)
+      gets stacked into one vector called the <strong>witness</strong>:
+    </p>
+    <div class="math-block center">
+      \[ s = (1,\ x_1, \dots, x_\ell,\ w_1, \dots, w_{m-\ell}) \in \mathbb{F}_p^{\,m+1} \]
+    </div>
+    <p class="math-note">
+      The leading <span>\(1\)</span> is a fixed constant wire (used to express plain constants).
+      <span>\(x_1 \dots x_\ell\)</span> are the public inputs: here, <code class="code">commitment</code>
+      and <code class="code">target_code</code>. Everything else (<span>\(w_1 \dots w_{m-\ell}\)</span>)
+      is private: age, the 14 diagnosis code slots, consent, and every intermediate signal the
+      compiler generated.
+    </p>
+    <p class="body-p">
+      The whole circuit is then just a list of <span>\(n\)</span> constraints. For each
+      constraint <span>\(j\)</span>, three fixed vectors <span>\(a_j, b_j, c_j \in \mathbb{F}_p^{\,m+1}\)</span>
+      (chosen at compile time, baked into the circuit) must satisfy:
+    </p>
+    <div class="math-block center">
+      \[ (a_j \cdot s)\,(b_j \cdot s) = (c_j \cdot s) \qquad \text{for every } j = 1, \dots, n \]
+    </div>
+    <p class="body-p">
+      "<span>\(a_j \cdot s\)</span>" just means the dot product: pick out the relevant
+      witness values, multiply each by its fixed coefficient, and add. So each constraint is:
+      <em>(some linear combination of wires) &times; (another linear combination) = (a third
+      linear combination)</em>. That's it. The entire eligibility check, including the
+      Poseidon hash, compiles down to a long list of constraints in exactly this shape.
+    </p>
+    <p class="body-p">
+      A trivial example from this circuit, the consent check <code class="code">consent === 1</code>,
+      becomes the constraint:
+    </p>
+    <div class="math-block center">
+      \[ (\,\texttt{consent}\,)\cdot(1) = (1) \]
+    </div>
+    <p class="math-note">Here <span>\(a_j\)</span> picks out the <code class="code">consent</code> wire, <span>\(b_j\)</span> and <span>\(c_j\)</span> are both the constant-1 wire. The only way this holds is <code class="code">consent = 1</code>.</p>
+
+    <div class="plain-box" style="margin-top: 28px;">
+      <span class="plain-label">Concrete walk-through: what these vectors actually look like</span>
+      <p>
+        Suppose the witness has 3 entries: <span>\(s = (1,\ \texttt{consent},\ \texttt{age})\)</span>
+        at positions 0, 1, 2. For <code class="code">consent === 1</code>:
+      </p>
+      <p style="margin-top: 10px;">
+        <span>\(a_j = (0, 1, 0)\)</span> &rarr; <span>\(a_j \cdot s = 0 \cdot 1 + 1 \cdot \texttt{consent} + 0 \cdot \texttt{age} = \texttt{consent}\)</span><br>
+        <span>\(b_j = (1, 0, 0)\)</span> &rarr; <span>\(b_j \cdot s = 1 \cdot 1 = 1\)</span><br>
+        <span>\(c_j = (1, 0, 0)\)</span> &rarr; <span>\(c_j \cdot s = 1\)</span>
+      </p>
+      <p style="margin-top: 10px;">
+        So the constraint <span>\((a_j \cdot s)(b_j \cdot s) = (c_j \cdot s)\)</span> becomes
+        <span>\(\texttt{consent} \times 1 = 1\)</span>. Satisfied only when
+        <code class="code">consent = 1</code>. The real circuit has hundreds of wire positions
+        (age, 14 code slots, lab value, 8 medication codes, public inputs, and hundreds of
+        intermediate signals), but every constraint is still just three sparse vectors dotted
+        with the same long witness.
+      </p>
+    </div>
+    <p class="body-p">
+      The <span>\(a_j, b_j, c_j\)</span> coefficient vectors are fixed at compile time by
+      Circom and baked into the <code class="code">.r1cs</code> file. The prover fills in the
+      actual witness values at proof time. "Satisfying the circuit" means finding a witness
+      <span>\(s\)</span> such that all <span>\(n\)</span> equations hold simultaneously. If
+      even one fails, no valid proof exists for that input.
+    </p>
+  </div>
+</section>
+
+<section id="circuit">
+  <div class="wrap">
+    <div class="kicker"><span class="step-pill">03</span> The actual circuit</div>
+    <h2 class="sec-title">eligibility.circom, constraint by constraint.</h2>
+    <p class="sec-intro">
+      Here's every rule in the real circuit, what it compiles to, and the trick used to make it
+      work in a field with no native comparisons or boolean logic.
+    </p>
+
+    <div class="plain-box">
+      <span class="plain-label">In plain terms: how do you check an age without seeing it?</span>
+      <p>
+        Normally, "is this person between 18 and 65?" means: read the number, compare it. Here,
+        the verifier never gets the number at all, just a proof.
+      </p>
+      <p>
+        Think of it like a vending machine that only accepts exact change through a slot too
+        small to see into. The patient's real age goes in on the prover's side. The circuit runs
+        a fixed sequence of math steps on it, the <em>same</em> steps every time, written
+        into the circuit ahead of time. Those steps are built so that they only come out "clean"
+        (satisfy every equation) if the hidden number was actually between 18 and 65. Any other
+        number makes at least one equation fail.
+      </p>
+      <p>
+        The proof the verifier receives basically says "I ran your fixed steps on some private
+        number, and everything checked out," backed by the elliptic-curve math from
+        Section 06 so the prover can't fake that result. The verifier confirms the steps were
+        followed correctly without ever being told what the number was. The bit-by-bit
+        breakdown below is <em>how</em> those steps are built so a yes/no range check is possible
+        using only addition and multiplication.
+      </p>
+    </div>
+
+    <div class="constraint-card">
+      <h3><span class="c-num">1</span> Age &ge; 18</h3>
+      <div class="constraint-circuit">component gte18 = GreaterEqThan(8); gte18.in[0] &lt;== age; gte18.in[1] &lt;== 18; gte18.out === 1;</div>
+      <p class="body-p">
+        Since <span>\(\mathbb{F}_p\)</span> has no "&ge;", the circuit first proves that
+        <code class="code">age</code> is an 8-bit number by decomposing it into bits
+        <span>\(b_0, \dots, b_7\)</span> and constraining each one to be binary:
+      </p>
+      <div class="math-block center">
+        \[ \texttt{age} = \sum_{i=0}^{7} b_i \cdot 2^i, \qquad b_i \cdot (b_i - 1) = 0 \ \ \forall i \]
+      </div>
+      <p class="body-p">
+        The second equation is the standard "bit" gadget: <span>\(b(b-1)=0\)</span> only holds
+        for <span>\(b \in \{0,1\}\)</span>: one R1CS constraint per bit. Once age is known
+        to be an 8-bit number (0-255), the circuit computes
+        <span>\(\texttt{age} - 18 + 256\)</span>, re-decomposes <em>that</em> into 9 bits, and
+        reads off bit 8 (the "did it overflow past 256" bit). If <span>\(\texttt{age} \ge 18\)</span>,
+        the sum is <span>\(\ge 256\)</span> and bit 8 is 1, and that bit <em>is</em> the
+        "greater-or-equal" answer. <code class="code">.out === 1</code> forces that bit to be 1.
+      </p>
+      <div class="plain-box">
+        <span class="plain-label">Worked example: age = 42 (passes) and age = 12 (fails)</span>
+        <p>
+          42 in 8-bit binary is <strong>00101010</strong>
+          (<span>\(32 + 8 + 2 = 42\)</span>). Each bit is 0 or 1, so
+          <span>\(b_i(b_i-1)=0\)</span> holds for all 8. Now:
+          <span>\(42 - 18 + 256 = 280\)</span>. In 9-bit binary, 280 is
+          <strong>100011000</strong>. Bit 8 (the leftmost) is <strong>1</strong>, so
+          <code class="code">gte18.out = 1</code>. Constraint satisfied.
+        </p>
+        <p style="margin-top: 10px;">
+          Try age = 12 (should fail):
+          <span>\(12 - 18 + 256 = 250\)</span>. In 9-bit binary, 250 is
+          <strong>011111010</strong>. Bit 8 is <strong>0</strong>. The constraint
+          forces this bit to equal 1, so no valid witness exists and proof generation
+          returns "not eligible." Crucially, the verifier never learns that it was the age
+          check that failed, or what the age was, just that no valid proof could be made.
+        </p>
+      </div>
+    </div>
+
+    <div class="constraint-card">
+      <h3><span class="c-num">2</span> Age &le; 65</h3>
+      <div class="constraint-circuit">component lte65 = LessEqThan(8); lte65.in[0] &lt;== age; lte65.in[1] &lt;== 65; lte65.out === 1;</div>
+      <p class="body-p">
+        Mirror image of constraint 1: <code class="code">LessEqThan(8)</code> computes
+        <span>\(65 - \texttt{age} + 256\)</span> and checks the overflow bit the same way.
+        Together, constraints 1 and 2 pin <code class="code">age</code> to the integer range
+        <span>\([18, 65]\)</span>, using only bit-decomposition and multiplication, the
+        only tools a finite field gives you.
+      </p>
+    </div>
+
+    <div class="constraint-card">
+      <h3><span class="c-num">3</span> Consent === 1</h3>
+      <div class="constraint-circuit">consent === 1;</div>
+      <p class="body-p">
+        The simplest constraint in the circuit: directly <span>\((\texttt{consent})\cdot(1)=(1)\)</span>
+        as shown in Section 02. No range check needed since consent is already constrained to be
+        a single field element that must literally equal 1.
+      </p>
+    </div>
+
+    <div class="constraint-card">
+      <h3><span class="c-num">4</span> target_code &isin; diagnosis_codes[]</h3>
+      <div class="constraint-circuit">for (i = 0..13) { eq1[i] = IsEqual(); eq1[i].in &lt;== [codes[i], target_code]; match_sum_1[i+1] &lt;== match_sum_1[i] + eq1[i].out; }
+component found1 = GreaterEqThan(5); found1.in &lt;== [match_sum_1[14], 1]; found1.out === 1;</div>
+      <p class="body-p">
+        <code class="code">IsEqual</code> is itself a gadget, since "<span>\(=\)</span>" isn't a
+        native field operation either. For inputs <span>\(x, y\)</span>, the circuit computes
+        <span>\(d = x - y\)</span> and needs a witness value <span>\(d^{-1}\)</span> (the
+        prover supplies <span>\(0\)</span> if <span>\(d = 0\)</span>, otherwise the true modular
+        inverse). Two constraints enforce correctness:
+      </p>
+      <div class="math-block center">
+        \[ d \cdot (1 - \texttt{out}) = 0 \qquad\qquad d \cdot d^{-1} = 1 - \texttt{out} \]
+      </div>
+      <p class="math-note">
+        If <span>\(d=0\)</span> (codes match): the first equation forces <span>\(\texttt{out}=1\)</span>
+        (since <span>\(d \cdot d^{-1}\)</span> can be 0). If <span>\(d \ne 0\)</span>: the second
+        equation forces <span>\(\texttt{out}=0\)</span> because <span>\(d \cdot d^{-1}=1\)</span>
+        for the true inverse. A dishonest prover can't fake this: supplying a wrong
+        <span>\(d^{-1}\)</span> breaks one of the two equations.
+      </p>
+      <p class="body-p">
+        The circuit runs this across all 14 diagnosis-code slots, sums the 14 binary
+        <code class="code">out</code> values into <code class="code">match_sum_1</code>, and uses
+        another <code class="code">GreaterEqThan</code> gadget to require
+        <span>\(\texttt{match\_sum\_1} \ge 1\)</span>: at least one slot equals
+        <code class="code">target_code</code>.
+      </p>
+    </div>
+
+    <div class="constraint-card">
+      <h3><span class="c-num">5</span> target_code_2 &isin; diagnosis_codes[]</h3>
+      <div class="constraint-circuit">for (i = 0..13) { eq2[i] = IsEqual(); eq2[i].in &lt;== [codes[i], target_code_2]; match_sum_2[i+1] &lt;== match_sum_2[i] + eq2[i].out; }
+component found2 = GreaterEqThan(5); found2.in &lt;== [match_sum_2[14], 1]; found2.out === 1;</div>
+      <p class="body-p">
+        A second required diagnosis code, checked with the exact same <code class="code">IsEqual</code> /
+        running-sum gadget as constraint 4, just against <code class="code">target_code_2</code>
+        and its own <code class="code">match_sum_2</code>. Constraints 4 and 5 are two independent
+        <span>\((\cdot)\cdot(1)=(1)\)</span> equations that both have to hold, which is what gives
+        the AND: the patient's diagnosis list must contain <em>both</em> codes (e.g.
+        <code class="code">E11.9</code> <strong>and</strong> <code class="code">I10</code>, a
+        comorbidity requirement), not just one.
+      </p>
+    </div>
+
+    <div class="constraint-card">
+      <h3><span class="c-num">6</span> lab_value &isin; [lab_min, lab_max]</h3>
+      <div class="constraint-circuit">component labGte = GreaterEqThan(8); labGte.in &lt;== [lab_value, lab_min]; labGte.out === 1;
+component labLte = LessEqThan(8); labLte.in &lt;== [lab_value, lab_max]; labLte.out === 1;</div>
+      <p class="body-p">
+        The same bit-decomposition trick from constraints 1-2, run on
+        <code class="code">lab_value</code> instead of <code class="code">age</code>. The
+        difference is that the bounds aren't hardcoded: <code class="code">lab_min</code> and
+        <code class="code">lab_max</code> are <strong>public</strong> inputs supplied per trial
+        (e.g. HbA1c &times; 10, so "7.0%-10.0%" is <code class="code">lab_min=70</code>,
+        <code class="code">lab_max=100</code>). The verifier sees the range it's checking against,
+        but never the patient's actual lab value, only that it falls inside that range.
+      </p>
+    </div>
+
+    <div class="constraint-card">
+      <h3><span class="c-num">7</span> excluded_med_code &notin; medication_codes[]</h3>
+      <div class="constraint-circuit">for (i = 0..7) { eqMed[i] = IsEqual(); eqMed[i].in &lt;== [meds[i], excluded_med_code]; med_match_sum[i+1] &lt;== med_match_sum[i] + eqMed[i].out; }
+med_match_sum[8] === 0;</div>
+      <p class="body-p">
+        The mirror image of constraints 4 and 5: same <code class="code">IsEqual</code> /
+        running-sum gadget over the 8 medication slots, but instead of requiring
+        <span>\(\texttt{match\_sum} \ge 1\)</span>, this constraint requires the sum to be
+        <strong>exactly 0</strong>. None of the patient's medication codes may equal
+        <code class="code">excluded_med_code</code>. For example, the patient must not be on
+        warfarin if the trial drug interacts with it. Padding unused medication slots with
+        <span>\(0\)</span> is safe here because <code class="code">excluded_med_code</code> is
+        always a non-zero encoded ICD/medication code, so a padding slot can never accidentally
+        match it.
+      </p>
+    </div>
+
+    <div class="constraint-card">
+      <h3><span class="c-num">8</span> Two-stage Poseidon commitment === commitment</h3>
+      <div class="constraint-circuit">component hasherA = Poseidon(16); hasherA.inputs &lt;== [age, ...codes, consent];
+component hasherB = Poseidon(9); hasherB.inputs &lt;== [lab_value, ...meds];
+component hasherFinal = Poseidon(2); hasherFinal.inputs &lt;== [hasherA.out, hasherB.out];
+hasherFinal.out === commitment;</div>
+      <p class="body-p">
+        This is the constraint that ties the whole proof to <em>one specific patient record</em>.
+        <code class="code">commitment</code> is a <strong>public</strong> input: the
+        verifier knows it (it's the value the hospital published when the patient record was
+        stored).
+      </p>
+      <p class="body-p">
+        circomlib's <code class="code">Poseidon</code> gadget tops out at 16 inputs per call, and
+        this circuit now has 25 private values to commit to (age + 14 codes + consent + lab_value
+        + 8 medications), too many for one hash. So the commitment is built like a tiny
+        two-level Merkle tree: <code class="code">hasherA</code> hashes the original 16 inputs
+        (age, codes, consent, unchanged from the first version of this circuit),
+        <code class="code">hasherB</code> hashes the 9 new inputs (lab value + medications), and
+        <code class="code">hasherFinal</code> hashes those two outputs together into the single
+        public <code class="code">commitment</code>.
+      </p>
+      <p class="body-p">
+        A prover who plugs in different values for <em>any</em> of the 25 private inputs,
+        even ones that would otherwise satisfy constraints 1-7, changes at least one
+        of <code class="code">hasherA.out</code> / <code class="code">hasherB.out</code>, which
+        changes <code class="code">hasherFinal.out</code>, which breaks this constraint. Section 07
+        covers Poseidon itself.
+      </p>
+    </div>
+
+    <p class="body-p" style="margin-top: 28px;">
+      In total: 3 range checks (&approx;18 constraints each for bit decomposition + comparison,
+      covering age and the lab value), 1 equality constraint (consent), 3 running-sum membership
+      checks over <code class="code">IsEqual</code> gadgets (28 for the two required diagnosis
+      codes, 8 for the medication exclusion), and three Poseidon hashes: two 16/9-input
+      hashes plus a final 2-input hash combining them (Section 07 covers why Poseidon is cheap
+      enough to do this three times). Altogether the compiled circuit has on the order of a
+      thousand R1CS constraints, still small enough that proof generation takes well under
+      a second.
+    </p>
+  </div>
+</section>
+
+<section id="qap">
+  <div class="wrap">
+    <div class="kicker"><span class="step-pill">04</span> From equations to polynomials</div>
+    <h2 class="sec-title">R1CS &rarr; QAP: turning n checks into 1 check.</h2>
+    <p class="sec-intro">
+      Checking hundreds of constraints one at a time inside a proof would be slow. The
+      Quadratic Arithmetic Program (QAP) transformation turns "all <span>\(n\)</span>
+      constraints hold" into a single polynomial divisibility test.
+    </p>
+    <p class="body-p">
+      Pick <span>\(n\)</span> distinct points <span>\(r_1, \dots, r_n \in \mathbb{F}_p\)</span>,
+      one per constraint. For every wire <span>\(i\)</span> in the witness, use Lagrange
+      interpolation to build three degree-<span>\((n-1)\)</span> polynomials
+      <span>\(u_i(x), v_i(x), w_i(x)\)</span> such that:
+    </p>
+    <div class="math-block center">
+      \[ u_i(r_j) = a_{j,i}, \qquad v_i(x_j) = b_{j,i}, \qquad w_i(r_j) = c_{j,i} \]
+    </div>
+    <p class="math-note">
+      i.e. evaluating <span>\(u_i\)</span> at point <span>\(r_j\)</span> recovers the coefficient
+      that constraint <span>\(j\)</span> assigned to wire <span>\(i\)</span> in its
+      <span>\(a\)</span> vector (similarly for <span>\(v_i, w_i\)</span> and the
+      <span>\(b\)</span>/<span>\(c\)</span> vectors).
+    </p>
+
+    <div class="plain-box">
+      <span class="plain-label">What is Lagrange interpolation?</span>
+      <p>
+        Given <span>\(n\)</span> points <span>\((r_1, y_1), \dots, (r_n, y_n)\)</span>, Lagrange
+        interpolation produces the <em>unique</em> polynomial of degree at most <span>\(n-1\)</span>
+        that passes through all of them:
+      </p>
+      <div class="math-block center" style="margin: 14px 0;">
+        \[ L(x) = \sum_{j=1}^{n} y_j \prod_{k \ne j} \frac{x - r_k}{r_j - r_k} \]
+      </div>
+      <p>
+        The product <span>\(\prod_{k \ne j}\frac{x-r_k}{r_j-r_k}\)</span> is called the
+        <span>\(j\)</span>-th Lagrange basis polynomial. It equals 1 when <span>\(x=r_j\)</span>
+        (because every factor becomes <span>\(\frac{r_j-r_k}{r_j-r_k}=1\)</span>) and equals
+        0 when <span>\(x=r_k\)</span> for any <span>\(k \ne j\)</span> (because one factor
+        in the product is <span>\(\frac{r_k-r_k}{r_j-r_k}=0\)</span>). So the sum picks
+        out exactly <span>\(y_j\)</span> at each <span>\(r_j\)</span> and nothing interferes.
+      </p>
+    </div>
+
+    <p class="body-p">
+      <strong>Tiny worked example.</strong> Suppose we have 2 constraints and wire 1 carries
+      some signal. Pick evaluation points <span>\(r_1=1, r_2=2\)</span>. Say constraint 1
+      assigns coefficient <span>\(a_{1,1}=3\)</span> to wire 1, and constraint 2 assigns
+      <span>\(a_{2,1}=5\)</span>. We want <span>\(u_1(x)\)</span> such that
+      <span>\(u_1(1)=3\)</span> and <span>\(u_1(2)=5\)</span>. Lagrange gives:
+    </p>
+    <div class="math-block center">
+      \[ u_1(x) = 3 \cdot \frac{x-2}{1-2} + 5 \cdot \frac{x-1}{2-1} = -3(x-2) + 5(x-1) = 2x+1 \]
+    </div>
+    <p class="body-p">
+      Check: <span>\(u_1(1)=2(1)+1=3\)</span> and <span>\(u_1(2)=2(2)+1=5\)</span>. The
+      polynomial correctly encodes the constraint coefficients at the matching evaluation point.
+      In the real circuit, this is done for every wire (hundreds of them) and every constraint
+      (<span>\(n \approx 1000\)</span>), producing degree-999 polynomials over
+      <span>\(\mathbb{F}_p\)</span>. This computation runs once during <code class="code">snarkjs setup</code>,
+      not at proof time, so the prover doesn't repeat it.
+    </p>
+    <p class="body-p">
+      Given a witness assignment <span>\(s = (a_0, a_1, \dots, a_m)\)</span> (the actual numbers,
+      this patient's age, codes, etc.), define:
+    </p>
+    <div class="math-block center">
+      \[ A(x) = \sum_{i=0}^{m} a_i\, u_i(x), \qquad B(x) = \sum_{i=0}^{m} a_i\, v_i(x), \qquad C(x) = \sum_{i=0}^{m} a_i\, w_i(x) \]
+    </div>
+    <p class="body-p">
+      By construction, <span>\(A(r_j)B(r_j) - C(r_j) = 0\)</span> for every <span>\(j\)</span>
+      <em>if and only if</em> constraint <span>\(j\)</span> is satisfied by this witness. So the
+      polynomial <span>\(A(x)B(x) - C(x)\)</span> has roots at every <span>\(r_1, \dots, r_n\)</span>,
+      meaning it's divisible by the <strong>vanishing polynomial</strong>:
+    </p>
+    <div class="math-block center">
+      \[ Z(x) = \prod_{j=1}^{n}(x - r_j) \]
+    </div>
+
+    <div class="plain-box">
+      <span class="plain-label">Why divisibility means all constraints are satisfied: the factor theorem</span>
+      <p>
+        The <strong>factor theorem</strong> says: a polynomial <span>\(f(x)\)</span> has a root
+        at <span>\(r\)</span> (meaning <span>\(f(r)=0\)</span>) if and only if
+        <span>\((x-r)\)</span> divides <span>\(f(x)\)</span>. Applied <span>\(n\)</span> times:
+        if <span>\(f(r_1)=f(r_2)=\cdots=f(r_n)=0\)</span>, then
+        <span>\((x-r_1)(x-r_2)\cdots(x-r_n) = Z(x)\)</span> divides <span>\(f(x)\)</span>,
+        meaning there exists a polynomial <span>\(H(x)\)</span> with
+        <span>\(f(x) = H(x)Z(x)\)</span>.
+      </p>
+      <p style="margin-top: 10px;">
+        Apply this to <span>\(f(x) = A(x)B(x)-C(x)\)</span>. By construction,
+        <span>\(f(r_j) = A(r_j)B(r_j)-C(r_j)\)</span>. Substituting the QAP polynomial
+        definitions, this equals <span>\((a_j \cdot s)(b_j \cdot s)-(c_j \cdot s)\)</span>,
+        which is the <span>\(j\)</span>-th R1CS constraint's left-hand side minus right-hand side.
+        So <span>\(f(r_j)=0\)</span> iff constraint <span>\(j\)</span> holds. If all <span>\(n\)</span>
+        constraints hold, <span>\(f\)</span> has roots at all <span>\(n\)</span> evaluation
+        points and <span>\(Z(x)\)</span> divides <span>\(f(x)\)</span>. If any single constraint
+        fails, <span>\(f(r_j) \ne 0\)</span> for some <span>\(j\)</span>, so <span>\(Z(x)\)</span>
+        does not divide <span>\(f(x)\)</span>, and no valid quotient <span>\(H(x)\)</span> exists.
+      </p>
+    </div>
+
+    <p class="body-p">
+      <strong>All n original constraints hold</strong> &nbsp;&hArr;&nbsp; <strong>there exists a
+      polynomial <span>\(H(x)\)</span> such that</strong>:
+    </p>
+    <div class="math-block center">
+      \[ A(x)\,B(x) - C(x) = H(x)\,Z(x) \]
+    </div>
+    <p class="body-p">
+      This single equation is what Groth16 actually proves. By the Schwartz-Zippel lemma,
+      two different polynomials of bounded degree agree at a random point with only negligible
+      probability, so checking this identity at <em>one</em> secret evaluation point
+      <span>\(\tau\)</span> is, for all practical purposes, as good as checking it everywhere.
+      That single secret point <span>\(\tau\)</span> is exactly what the trusted setup
+      generates.
+    </p>
+
+    <div class="plain-box">
+      <span class="plain-label">The Schwartz-Zippel lemma, spelled out</span>
+      <p>
+        Two distinct polynomials of degree <span>\(d\)</span> can agree at most <span>\(d\)</span>
+        points. So if we pick a random <span>\(\tau\)</span> from a field of size <span>\(p\)</span>,
+        the probability that a wrong polynomial <span>\(A'(x)B'(x)-C'(x) \ne H(x)Z(x)\)</span>
+        coincidentally agrees with the right one at <span>\(\tau\)</span> is at most
+        <span>\(d/p\)</span>.
+      </p>
+      <p style="margin-top: 10px;">
+        Here, <span>\(d \approx 2n \approx 2{,}000\)</span> (degree of <span>\(A(x)B(x)\)</span>)
+        and <span>\(p \approx 2^{254}\)</span>. That's a false-positive probability of at most
+        <span>\(2{,}000 / 2^{254} \approx 2^{-243}\)</span>, smaller than the probability of
+        randomly guessing a 243-bit key on the first try. Checking one point is computationally
+        equivalent to checking everywhere.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section id="setup">
+  <div class="wrap">
+    <div class="kicker"><span class="step-pill">05</span> Setup</div>
+    <h2 class="sec-title">The trusted setup: baking &tau; into elliptic curve points.</h2>
+    <p class="sec-intro">
+      The setup ceremony samples secret "toxic waste" values and encodes powers of them into
+      elliptic curve points, so anyone can use them to build and check proofs, but no one
+      can recover the secrets themselves.
+    </p>
+    <div class="plain-box" style="margin-bottom: 28px;">
+      <span class="plain-label">What is an elliptic curve group?</span>
+      <p>
+        An elliptic curve over <span>\(\mathbb{F}_p\)</span> is the set of points
+        <span>\((x, y)\)</span> satisfying <span>\(y^2 \equiv x^3 + b \pmod p\)</span>, plus a
+        special "point at infinity" <span>\(\mathcal{O}\)</span> that acts as the identity.
+        These points form a <strong>group</strong> under a geometric addition rule: to add two
+        distinct points <span>\(P\)</span> and <span>\(Q\)</span>, draw the line through them,
+        find the third intersection with the curve, then reflect over the x-axis. Doubling a
+        point uses the tangent line instead.
+      </p>
+      <p style="margin-top: 10px;">
+        What makes this useful: adding a point <span>\(G\)</span> to itself <span>\(x\)</span>
+        times (written <span>\([x]G\)</span> or <span>\(xG\)</span>) is <strong>scalar
+        multiplication</strong>. Going forward is fast via double-and-add (about
+        <span>\(\log_2 x \approx 254\)</span> steps). Going backward, given <span>\([x]G\)</span>
+        and <span>\(G\)</span>, finding <span>\(x\)</span> is the <strong>Elliptic Curve Discrete
+        Logarithm Problem (ECDLP)</strong>. No efficient algorithm for this is known, and the
+        best attacks on BN128 require roughly <span>\(2^{128}\)</span> operations. Everything
+        in Sections 05 and 06 is secure because of this gap.
+      </p>
+      <p style="margin-top: 10px;">
+        BN128 uses two separate curve groups <span>\(G_1\)</span> and <span>\(G_2\)</span> (over
+        different field extensions) plus a target group <span>\(G_T\)</span>. The groups have
+        the same prime order <span>\(p\)</span> as the scalar field from Section 01, which is why
+        the QAP polynomials and the curve arithmetic live in the same universe.
+      </p>
+    </div>
+
+    <p class="body-p">
+      Groth16 works over a pairing, a function <span>\(e: G_1 \times G_2 \to G_T\)</span>
+      between three groups derived from the BN128 elliptic curve, with the property
+      <span>\(e([x]_1, [y]_2) = e([1]_1,[1]_2)^{xy}\)</span> for any field elements
+      <span>\(x, y\)</span>. Notation: <span>\([x]_1\)</span> means "the point you get by adding
+      the <span>\(G_1\)</span> generator to itself <span>\(x\)</span> times," meaning
+      <span>\(x\)</span> is encoded "in the exponent." Given <span>\([x]_1\)</span>, recovering
+      <span>\(x\)</span> requires solving the elliptic curve discrete log problem,
+      believed to be computationally infeasible.
+    </p>
+    <div class="plain-box" style="margin-bottom: 16px;">
+      <span class="plain-label">The pairing's bilinear property and why it matters</span>
+      <p>
+        "Bilinear" means linear in both arguments:
+        <span>\(e([a]_1, [b]_2) = e([1]_1, [1]_2)^{ab}\)</span>. This lets you "multiply
+        in the exponent." Normally, given only <span>\([A]_1\)</span> and <span>\([B]_2\)</span>
+        as curve points, there's no way to compute <span>\(AB\)</span> as a scalar (that would
+        be breaking discrete log). But the pairing computes <span>\(e([A]_1, [B]_2)\)</span>
+        and the result in <span>\(G_T\)</span> encodes <span>\(AB\)</span> as an exponent,
+        without revealing it. This is the one mathematical trick that makes zk-SNARK
+        verification possible: the verifier can check multiplicative relationships between
+        secret values through their curve-point encodings.
+      </p>
+    </div>
+    <p class="body-p">
+      The setup samples five random field elements and never reveals them. This is the
+      "toxic waste":
+    </p>
+    <div class="math-block center">
+      \[ \tau,\ \alpha,\ \beta,\ \gamma,\ \delta \ \xleftarrow{\$}\ \mathbb{F}_p \]
+    </div>
+    <p class="body-p">
+      It then publishes a <strong>proving key</strong> and <strong>verification key</strong>
+      containing only curve points, never the raw values. The verification key for this
+      project's circuit (in <code class="code">build/verification_key.json</code>) literally
+      contains:
+    </p>
+    <div class="codeblock">{
+  <span class="c-kw">"protocol"</span>: <span class="c-fn">"groth16"</span>,
+  <span class="c-kw">"curve"</span>: <span class="c-fn">"bn128"</span>,
+  <span class="c-kw">"nPublic"</span>: <span class="c-num">2</span>,
+  <span class="c-kw">"vk_alpha_1"</span>: [ <span class="c-comment">/* [α]₁: a G1 point */</span> ],
+  <span class="c-kw">"vk_beta_2"</span>:  [ <span class="c-comment">/* [β]₂: a G2 point */</span> ],
+  <span class="c-kw">"vk_gamma_2"</span>: [ <span class="c-comment">/* [γ]₂: a G2 point */</span> ],
+  <span class="c-kw">"vk_delta_2"</span>: [ <span class="c-comment">/* [δ]₂: a G2 point */</span> ],
+  <span class="c-kw">"vk_alphabeta_12"</span>: [ <span class="c-comment">/* e([α]₁,[β]₂): precomputed */</span> ],
+  <span class="c-kw">"IC"</span>: [ <span class="c-comment">/* 3 G1 points: one per public input + the constant wire */</span> ]
+}</div>
+        <p class="body-p">
+          The 3 <code class="code">IC</code> points correspond to the constant-1 wire plus this
+          circuit's two public signals (<code class="code">commitment</code> and
+          <code class="code">target_code</code>), matching <span>\(n_{\text{public}}=2\)</span>.
+          Each <code class="code">IC</code><span>\(_i\)</span> is the curve point
+          <span>\([(\beta u_i(\tau) + \alpha v_i(\tau) + w_i(\tau))/\gamma]_1\)</span>: the
+          QAP polynomials for wire <span>\(i\)</span>, evaluated at the secret <span>\(\tau\)</span>,
+          combined with <span>\(\alpha, \beta, \gamma\)</span>, all "in the exponent."
+        </p>
+        <p class="body-p math-note">
+          <strong>Note:</strong> this worked example uses the original, smaller version of the
+          circuit (<span>\(n_{\text{public}}=2\)</span>) to keep the numbers readable. The live
+          circuit in Section 03 has grown to <strong>six</strong> public signals
+          (<code class="code">commitment</code>, <code class="code">target_code</code>,
+          <code class="code">target_code_2</code>, <code class="code">lab_min</code>,
+          <code class="code">lab_max</code>, <code class="code">excluded_med_code</code>), so
+          <span>\(n_{\text{public}}=6\)</span> and <code class="code">IC</code> has 7 points
+          instead of 3. The mechanism is identical: just one more
+          <span>\([(\beta u_i(\tau) + \alpha v_i(\tau) + w_i(\tau))/\gamma]_1\)</span> term per
+          extra public signal, so the rest of this walkthrough still applies unchanged.
+        </p>
+    <p class="body-p">
+      The proving key additionally contains <span>\([u_i(\tau)]_1, [v_i(\tau)]_2\)</span> for
+      every wire, and <span>\([\tau^k Z(\tau)/\delta]_1\)</span> for the powers needed to encode
+      <span>\(H(\tau)\)</span>. If <span>\(\tau, \alpha, \beta, \gamma, \delta\)</span> are
+      genuinely destroyed after this step, nobody, including the people who ran the
+      ceremony, can forge a proof for a false statement. This is why a production
+      deployment needs an <strong>audited, multi-party trusted setup</strong> (this project uses
+      a single-machine development setup, fine for testing, not for real patient data).
+    </p>
+
+    <div class="plain-box" style="margin-top: 24px;">
+      <span class="plain-label">Why a multi-party ceremony is much safer</span>
+      <p>
+        In a multi-party ceremony, many independent participants each contribute their own
+        random secret <span>\(\tau_i\)</span>. The final toxic waste is the product
+        (or some combination) of all contributions, so the attacker would need to know
+        every single participant's secret to reconstruct it. As long as at least one
+        participant honestly destroys their piece and never reveals it, the combined
+        <span>\(\tau\)</span> is unknown to anyone, including the ceremony organizers.
+      </p>
+      <p style="margin-top: 10px;">
+        Real-world examples: the Zcash Sapling ceremony had 90 participants; the Hermez
+        Powers of Tau ceremony had over 175. An attacker would need to compromise all of
+        them retroactively. This is why the ceremony's participant list and their attestations
+        are public record, so anyone can verify that enough independent, geographically
+        distributed people participated to make collusion implausible.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section id="proof">
+  <div class="wrap">
+    <div class="kicker"><span class="step-pill">06</span> The proof itself</div>
+    <h2 class="sec-title">Generating and verifying: 3 points, 1 equation.</h2>
+
+    <div class="twocol">
+      <div>
+        <h3 style="font-size:1.2rem; margin-bottom:14px; color:var(--coral);">Prover (hospital side)</h3>
+        <p class="body-p">
+          The prover knows the full witness <span>\(s=(a_0,\dots,a_m)\)</span>, including
+          age, diagnosis codes, and consent. It picks two fresh random blinding values
+          <span>\(r, s \xleftarrow{\$} \mathbb{F}_p\)</span> (different <span>\(s\)</span> from
+          the witness vector, an unfortunate notation collision that's standard in the literature)
+          and computes three group elements:
+        </p>
+        <div class="math-block">
+          \[
+          \begin{aligned}
+          A &= [\alpha]_1 + \sum_{i=0}^{m} a_i [u_i(\tau)]_1 + r[\delta]_1 \\[4pt]
+          B &= [\beta]_2 + \sum_{i=0}^{m} a_i [v_i(\tau)]_2 + s[\delta]_2 \\[4pt]
+          C &= \sum_{i=\ell+1}^{m} a_i \left[\tfrac{\beta u_i(\tau)+\alpha v_i(\tau)+w_i(\tau)}{\delta}\right]_1 + \left[\tfrac{H(\tau)Z(\tau)}{\delta}\right]_1 + sA + rB_1 - rs[\delta]_1
+          \end{aligned}
+          \]
+        </div>
+        <p class="math-note">
+          <span>\(B_1\)</span> is the same linear combination as <span>\(B\)</span> but computed
+          in <span>\(G_1\)</span> instead of <span>\(G_2\)</span> (needed because <span>\(C\)</span>
+          lives in <span>\(G_1\)</span>). The <span>\(r, s\)</span> blinding terms are what make
+          the proof <strong>zero-knowledge</strong>: they randomize <span>\(A, B, C\)</span>
+          so that the same witness produces a different-looking proof every time, with no
+          residual information about <span>\(a_i\)</span> leaking through.
+        </p>
+        <div class="plain-box" style="margin-top: 12px;">
+          <span class="plain-label">Why r, s blinding makes the proof zero-knowledge</span>
+          <p>
+            Without blinding, running the prover twice with the same patient record produces
+            identical <span>\(A, B, C\)</span> points every time. An observer who sees multiple
+            proofs for the same commitment could correlate them, or use algebraic relationships
+            between the point values to narrow down possible witness values.
+          </p>
+          <p style="margin-top: 10px;">
+            With fresh random <span>\(r, s\)</span>: <span>\(A\)</span> is shifted by
+            <span>\(r[\delta]_1\)</span>, <span>\(B\)</span> by <span>\(s[\delta]_2\)</span>,
+            and <span>\(C\)</span> is adjusted by a compensating combination that keeps the
+            pairing equation satisfied. The <span>\(\delta\)</span> terms cancel algebraically
+            in the verification equation, but because the verifier never knows <span>\(r\)</span>
+            or <span>\(s\)</span>, the resulting <span>\((A, B, C)\)</span> triple looks uniformly
+            random. The simulator argument (Section 08) formalizes this: a simulator who knows
+            only the public parameters can produce triples that are statistically indistinguishable
+            from real proofs, without knowing any private witness values.
+          </p>
+        </div>
+        <p class="body-p">
+          The proof is just <span>\(\pi = (A, B, C)\)</span>: two <span>\(G_1\)</span> points
+          (64 bytes each, uncompressed) and one <span>\(G_2\)</span> point (128 bytes), about <strong>256 bytes total</strong>, regardless of how large or complex the original
+          circuit was.
+        </p>
+      </div>
+
+      <div>
+        <h3 style="font-size:1.2rem; margin-bottom:14px; color:var(--gold);">Verifier (sponsor side)</h3>
+        <p class="body-p">
+          The verifier has the verification key and the two public inputs
+          <span>\(a_0=1, a_1=\)</span><code class="code">commitment</code>,
+          <span>\(a_2=\)</span><code class="code">target_code</code>. It computes one
+          combined point:
+        </p>
+        <div class="math-block center">
+          \[ \mathrm{IC} = \sum_{i=0}^{\ell} a_i\, \mathrm{IC}_i = a_0 \mathrm{IC}_0 + a_1 \mathrm{IC}_1 + a_2 \mathrm{IC}_2 \]
+        </div>
+        <p class="body-p">
+          Then it checks <strong>one pairing equation</strong>:
+        </p>
+        <div class="math-block center">
+          \[ e(A, B) \;=\; e([\alpha]_1, [\beta]_2)\,\cdot\, e(\mathrm{IC}, [\gamma]_2)\,\cdot\, e(C, [\delta]_2) \]
+        </div>
+        <p class="body-p">
+          This is precisely <code class="code">snarkjs.groth16.verify(vkey, public_signals, proof)</code>
+          in <code class="code">verifier/app.js</code>. Algebraically, this equation holds
+          <em>if and only if</em> <span>\(A(\tau)B(\tau) - C(\tau) = H(\tau)Z(\tau)\)</span> for
+          the witness encoded inside <span>\(A, B, C\)</span>, meaning <em>if and only if
+          every one of the original R1CS constraints (age range, code match, consent, Poseidon
+          commitment) is satisfied</em>.
+        </p>
+        <p class="body-p">
+          Crucially, the verifier never sees <span>\(\tau\)</span>, <span>\(a_i\)</span>,
+          <span>\(r\)</span>, <span>\(s\)</span>, or <span>\(H(x)\)</span>, only three
+          curve points and the result of one equation: <strong>true or false</strong>. Pairing
+          checks on BN128 take a few milliseconds, independent of circuit size. This is
+          why verification is fast even though the underlying circuit has hundreds of
+          constraints.
+        </p>
+        <div class="plain-box" style="margin-top: 10px;">
+          <span class="plain-label">What the pairing equation is actually checking</span>
+          <p>
+            Substituting the formulas for <span>\(A\)</span>, <span>\(B\)</span>, and
+            <span>\(C\)</span> into the pairing equation and using bilinearity,
+            the left side <span>\(e(A,B)\)</span> expands to
+            <span>\(e([1]_1,[1]_2)^{A(\tau)\cdot B(\tau)}\)</span> (roughly, with the
+            blinding terms included). The right side expands to match when
+            <span>\(A(\tau)B(\tau)-C(\tau) = H(\tau)Z(\tau)\)</span>, which is exactly the
+            QAP identity from Section 04.
+          </p>
+          <p style="margin-top: 10px;">
+            The <span>\(\alpha, \beta\)</span> terms in <span>\(e([\alpha]_1,[\beta]_2)\)</span>
+            account for the <span>\([\alpha]_1\)</span> and <span>\([\beta]_2\)</span> added to
+            <span>\(A\)</span> and <span>\(B\)</span> during proof generation. The
+            <span>\(\gamma\)</span> term isolates the public-wire contribution (the IC sum)
+            and the <span>\(\delta\)</span> term handles the private-wire contribution through
+            <span>\(C\)</span>. Together, these prevent a cheating prover from combining
+            parts of different valid proofs (a "malleability" attack), because mixing in a
+            different <span>\(C\)</span> would break the <span>\(\delta\)</span> balance.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="poseidon">
+  <div class="wrap">
+    <div class="kicker"><span class="step-pill">07</span> Hashing inside the circuit</div>
+    <h2 class="sec-title">Poseidon: a hash function built for arithmetic circuits.</h2>
+    <p class="sec-intro">
+      The commitment that binds a proof to one patient record is a Poseidon hash, not
+      SHA-256. Here's why that choice matters.
+    </p>
+    <p class="body-p">
+      SHA-256 is built from bitwise operations (AND, OR, XOR, bit rotations) that
+      are cheap on a normal CPU but expensive inside an arithmetic circuit, where every
+      operation must be expressed as <span>\(+\)</span> and <span>\(\times\)</span> over
+      <span>\(\mathbb{F}_p\)</span>. A single SHA-256 call can cost on the order of
+      <strong>20,000-30,000 R1CS constraints</strong>. Poseidon is designed from scratch to
+      be "circuit-friendly": it uses only field addition, field multiplication, and one
+      nonlinear step, getting a 16-input hash down to a few hundred constraints.
+    </p>
+    <p class="body-p">
+      To see why, count constraints per operation. Field addition is free (it's just wiring,
+      no multiplication needed, so 0 constraints). Field multiplication costs 1 constraint (it's
+      directly one R1CS equation). A single <span>\(x^5\)</span> evaluation costs 3
+      multiplications: compute <span>\(x^2 = x \cdot x\)</span>, then
+      <span>\(x^4 = x^2 \cdot x^2\)</span>, then <span>\(x^5 = x^4 \cdot x\)</span>. Compare
+      XOR: to express "XOR on 32-bit words" in the field, you first decompose both operands into
+      32 bits (64 range-check constraints), XOR each bit pair (32 more), and reconstruct the
+      result (32 more), totaling roughly 130 constraints for one 32-bit XOR. SHA-256 uses
+      thousands of them. This is why the constraint count difference is so dramatic.
+    </p>
+    <p class="body-p">
+      Poseidon is a <strong>sponge construction</strong> built around a fixed permutation
+      <span>\(P\)</span> applied to a state vector of <span>\(t\)</span> field elements
+      (<span>\(t = \)</span> number of inputs + 1, so <span>\(t=17\)</span> for a 16-input call).
+      This circuit calls Poseidon three times with three different <span>\(t\)</span> values
+      (17, 10, and 3; see constraint 8 in Section 03), but it's the same permutation each
+      time, just sized to the input count. The permutation alternates two operations over
+      <span>\(R\)</span> rounds:
+    </p>
+    <div class="plain-box" style="margin-bottom: 20px;">
+      <span class="plain-label">What "sponge construction" means</span>
+      <p>
+        A sponge has two phases. In the <strong>absorb</strong> phase: load the first block of
+        inputs into the "rate" portion of the state (all positions except a reserved "capacity"
+        element), apply the full permutation <span>\(P\)</span>, repeat until all input is
+        absorbed. In the <strong>squeeze</strong> phase: read output elements from the rate
+        portion of the state.
+      </p>
+      <p style="margin-top: 10px;">
+        For Poseidon as used here: with <span>\(t=17\)</span>, 16 input values fill positions
+        0-15 (the rate) and position 16 (the capacity) starts at zero and is never directly
+        loaded. After one application of <span>\(P\)</span>, position 0 of the state is the
+        hash output. The capacity element, the one slot never directly written, is what
+        provides security: to find two different inputs producing the same hash, an attacker
+        would need to also control the capacity element's state after the permutation, which
+        requires inverting <span>\(P\)</span>, believed to be infeasible.
+      </p>
+    </div>
+    <div class="twocol">
+      <div>
+        <h3 style="font-size:1.05rem; margin-bottom:10px;">1. AddRoundConstants (ARC)</h3>
+        <p class="body-p">
+          Add a different fixed constant to each state element, derived from the circuit's
+          parameters. These constants are public and the same for every hash. They exist
+          purely to break symmetry between rounds.
+        </p>
+        <div class="math-block center" style="font-size:0.95rem;">
+          \[ x_i \leftarrow x_i + c_i^{(\text{round})} \]
+        </div>
+      </div>
+      <div>
+        <h3 style="font-size:1.05rem; margin-bottom:10px;">2. S-box: \(x \mapsto x^5\)</h3>
+        <p class="body-p">
+          The only nonlinear step. <strong>Full rounds</strong> apply <span>\(x^5\)</span> to
+          every element of the state; <strong>partial rounds</strong> (used for most of the
+          permutation, for efficiency) apply it to only the first element. The exponent 5 is
+          chosen because <span>\(\gcd(5, p-1)=1\)</span> for the BN254 scalar field,
+          which makes <span>\(x \mapsto x^5\)</span> a bijection (no collisions introduced) while
+          needing only <strong>3 multiplications</strong> per evaluation
+          (<span>\(x^2, x^4, x^5\)</span>).
+        </p>
+      </div>
+    </div>
+    <p class="body-p">
+      After the S-box, a <strong>MixLayer</strong> multiplies the entire state vector by a fixed
+      <span>\(t \times t\)</span> MDS (Maximum Distance Separable) matrix, a linear step
+      that spreads each element's influence across the whole state, similar in spirit to the
+      diffusion layer in AES:
+    </p>
+    <div class="math-block center">
+      \[ \mathbf{x} \leftarrow M \cdot \mathbf{x}, \qquad M \in \mathbb{F}_p^{\,t \times t} \]
+    </div>
+    <div class="plain-box" style="margin-bottom: 20px;">
+      <span class="plain-label">What MDS means and why it matters for security</span>
+      <p>
+        An MDS matrix is one where every square submatrix is invertible. In practice,
+        this means every output element depends on every input element, and changing any
+        single input changes every output. This provides <strong>full diffusion</strong>:
+        after one MixLayer step, a single changed input value has propagated to all
+        <span>\(t\)</span> state positions, so the nonlinearity from the S-box has been
+        mixed everywhere.
+      </p>
+      <p style="margin-top: 10px;">
+        Poseidon alternates nonlinear S-box steps (which prevent algebraic attacks from
+        linearizing the permutation) with linear MixLayer steps (which spread that
+        nonlinearity across the state). This is the same design principle as AES: SubBytes
+        for nonlinearity (confusion), MixColumns for diffusion. Without diffusion, an attacker
+        could attack the permutation one "column" at a time. Without confusion, a linear
+        algebraic attack would work. Both are required.
+      </p>
+      <p style="margin-top: 10px;">
+        Why partial rounds: applying <span>\(x^5\)</span> to all <span>\(t\)</span> elements
+        every round is expensive (3 constraints per element per round). Poseidon applies the
+        full nonlinear S-box to all elements only in the first and last few rounds (full rounds),
+        and applies it only to the first state element in the middle rounds (partial rounds).
+        The MixLayer after each partial round still propagates that single nonlinear update
+        across all positions, so the security margin is preserved while the total constraint
+        count drops significantly.
+      </p>
+    </div>
+    <p class="body-p">
+      The number of full vs. partial rounds is chosen (per the Poseidon paper) to give a
+      128-bit security margin against known algebraic attacks (interpolation, Gr&ouml;bner basis,
+      statistical attacks) for the given <span>\(t\)</span>. circomlib's <code class="code">Poseidon(16)</code>
+      implements this with parameters from the reference Poseidon specification.
+    </p>
+    <p class="body-p">
+      What this buys the protocol: when the record is first stored, the prover commits to
+      <span>\(\texttt{hasherA} = \mathrm{Poseidon}(\texttt{age}, \texttt{codes}[0..13], \texttt{consent})\)</span>
+      and <span>\(\texttt{hasherB} = \mathrm{Poseidon}(\texttt{lab\_value}, \texttt{meds}[0..7])\)</span>,
+      then <span>\(\texttt{commitment} = \mathrm{Poseidon}(\texttt{hasherA}, \texttt{hasherB})\)</span>,
+      a small two-level tree, needed because circomlib's <code class="code">Poseidon</code>
+      gadget caps out at 16 inputs and this record has 25 private values to commit to. Every
+      later proof must reproduce that exact three-hash chain from the private values it's using,
+      so a proof is cryptographically tied to one specific, previously-committed record,
+      not just "some values that happen to satisfy the rules."
+    </p>
+  </div>
+</section>
+
+<section id="security">
+  <div class="wrap">
+    <div class="kicker"><span class="step-pill">08</span> What it all guarantees</div>
+    <h2 class="sec-title">Three formal properties, translated back to patients and trials.</h2>
+    <p class="sec-intro">
+      Every zk-SNARK is judged against three definitions. Here's what each one means
+      mathematically, and what it means for this specific system.
+    </p>
+    <div class="prop-grid">
+      <div class="prop-card">
+        <div class="prop-title">Completeness</div>
+        <p class="formal">
+          \( \forall \) witnesses \(s\) satisfying the R1CS, an honest prover's \(\pi\) is
+          accepted with probability 1.
+        </p>
+        <p>
+          If a patient genuinely is 18-65, has the right diagnosis code, and consented,
+          and the hospital's server runs the real circuit honestly, the proof
+          <strong>always</strong> verifies as eligible. No false negatives from the cryptography
+          itself.
+        </p>
+      </div>
+      <div class="prop-card">
+        <div class="prop-title">Knowledge Soundness</div>
+        <p class="formal">
+          \( \forall \) PPT provers, \(\Pr[\text{verifier accepts} \mid \text{no valid witness exists}] \approx \mathrm{negl}(\lambda)\)
+        </p>
+        <p>
+          "PPT" means probabilistic polynomial time: any realistic computer. If no age/codes/
+          consent combination would actually satisfy the circuit and hash to the public
+          <code class="code">commitment</code>, no one, not even a malicious hospital,
+          can produce a proof that verifies, except with probability so small it's
+          treated as zero. This relies on the elliptic curve discrete log assumption on BN128
+          and an honestly-run trusted setup.
+        </p>
+      </div>
+      <div class="prop-card">
+        <div class="prop-title">Zero-Knowledge</div>
+        <p class="formal">
+          \( \exists \) a simulator \(S\) s.t. \(S(\text{public inputs})\) is indistinguishable
+          from a real proof, without seeing the witness.
+        </p>
+        <p>
+          A simulator that doesn't know the patient's age, codes, or consent can produce
+          something statistically identical to a real proof. So whatever the verifier learns
+          from a real proof, it could have "learned" from nothing, meaning the proof
+          itself carries zero information about the private values, beyond the single bit
+          "eligible: true."
+        </p>
+      </div>
+    </div>
+    <p class="body-p" style="margin-top: 32px;">
+      Put together: the prover can't lie (soundness), the system never wrongly rejects a true
+      eligible patient (completeness), and the sponsor's verifier provably learns nothing about
+      the patient beyond the eligibility result (zero-knowledge). The honest caveats are the ones
+      already listed on the main page: trusted setup integrity, key management, and real
+      EHR integration. None of these are weaknesses in the math itself, but in how it's
+      deployed.
+    </p>
+
+    <div class="plain-box" style="margin-top: 24px;">
+      <span class="plain-label">Knowledge soundness vs. plain soundness: the difference matters</span>
+      <p>
+        Regular soundness says a cheating prover can't make the verifier accept a false statement.
+        <strong>Knowledge soundness</strong> is strictly stronger: it requires that a
+        "knowledge extractor" algorithm exists, which, given a prover that produces valid proofs,
+        can efficiently extract the actual witness from that prover (by running it multiple times
+        with different random inputs if needed). In other words, if a prover consistently convinces
+        the verifier, it must actually "know" a valid witness, not just stumble into one by
+        coincidence.
+      </p>
+      <p style="margin-top: 10px;">
+        For this circuit: knowledge soundness says any algorithm that consistently outputs a
+        valid proof for a given <code class="code">commitment</code> must know the actual age,
+        diagnosis codes, lab value, medications, and consent that hash to that commitment.
+        Without knowledge soundness, a prover might forge a proof without knowing a valid
+        patient record, which would be catastrophic for this application.
+      </p>
+    </div>
+
+    <div class="plain-box" style="margin-top: 16px;">
+      <span class="plain-label">What "negligible probability" means with actual numbers</span>
+      <p>
+        A function <span>\(f(\lambda)\)</span> is <strong>negligible</strong> if it shrinks
+        faster than any inverse polynomial: for every constant <span>\(c\)</span>,
+        <span>\(f(\lambda) &lt; \lambda^{-c}\)</span> for large enough <span>\(\lambda\)</span>.
+        The security parameter <span>\(\lambda = 128\)</span> bits in this system.
+      </p>
+      <p style="margin-top: 10px;">
+        Concretely: "negligible probability of forging a proof" means the probability is below
+        <span>\(2^{-128}\)</span> for any realistic adversary. For reference:
+        randomly guessing a 128-bit key succeeds with probability <span>\(2^{-128}\)</span>;
+        there are roughly <span>\(2^{33}\)</span> seconds in 250 years; and the fastest
+        known algorithms for ECDLP on BN128 require approximately <span>\(2^{128}\)</span>
+        operations. At <span>\(10^{18}\)</span> operations per second (a billion computers
+        at a billion operations per second), running <span>\(2^{128}\)</span> operations
+        would take about <span>\(10^{20}\)</span> years, roughly 10 billion times the age
+        of the universe.
+      </p>
+    </div>
+
+    <div class="plain-box" style="margin-top: 16px;">
+      <span class="plain-label">What the zero-knowledge simulator argument actually says</span>
+      <p>
+        Zero-knowledge is proven by constructing a <strong>simulator</strong>: an algorithm
+        that, given only the public inputs (the verification key and public signals like
+        <code class="code">commitment</code>), produces proof triples <span>\((A, B, C)\)</span>
+        indistinguishable from real proofs, without ever seeing the witness (age, codes, etc.).
+      </p>
+      <p style="margin-top: 10px;">
+        The simulator exists in the Groth16 scheme because the blinding factors <span>\(r, s\)</span>
+        effectively make each proof a fresh random-looking triple. The simulator picks its own
+        random <span>\((A, B, C)\)</span> and adjusts them to satisfy the pairing equation
+        directly (it can do this because it knows the trapdoor from the trusted setup). A real
+        verifier cannot distinguish the simulator's outputs from a real prover's outputs.
+      </p>
+      <p style="margin-top: 10px;">
+        The implication: whatever the verifier computes from the proof, it could have computed
+        from the simulator's output alone, without any patient data. So the verifier gains zero
+        information about the patient beyond "eligible: true."
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap footer-grid">
+    <div>
+      <a href="index.html" class="logo"><span class="dot"></span> HIPAA · ZKP</a>
+      <p style="margin-top:12px;">
+        This page describes the Groth16 / BN128 / Poseidon construction as implemented in
+        <code class="code">circuits/eligibility.circom</code>. Formal
+        definitions follow the standard treatment in Groth's 2016 paper "On the Size of Pairing-
+        Based Non-interactive Arguments" and the Poseidon hash specification.
+      </p>
+    </div>
+    <div class="footer-meta">
+      <p><a href="index.html">&larr; Back to overview</a></p>
+    </div>
+  </div>
+</footer>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function() {
+    renderMathInElement(document.body, {
+      delimiters: [
+        {left: "\\[", right: "\\]", display: true},
+        {left: "\\(", right: "\\)", display: false}
+      ]
+    });
+  });
+</script>
+
+</body>
+</html>

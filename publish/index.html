@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HIPAA-ZKP: prove eligibility without sharing the file</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #241f1b;
+    --bg-soft: #2f2823;
+    --cream: #faf6ee;
+    --cream-dim: #c9bcac;
+    --ink: #2a2420;
+    --coral: #f0653f;
+    --coral-dim: #b8472b;
+    --gold: #f5b942;
+    --line: rgba(250,246,238,0.10);
+    --shadow-1: 0 1px 3px rgba(0,0,0,0.25), 0 1px 2px rgba(0,0,0,0.35);
+    --shadow-3: 0 14px 32px rgba(0,0,0,0.35), 0 6px 12px rgba(0,0,0,0.25);
+    --shadow-5: 0 26px 60px rgba(0,0,0,0.45), 0 12px 20px rgba(0,0,0,0.3);
+    --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-silk: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  *{ box-sizing: border-box; margin:0; padding:0; }
+
+  html{ scroll-behavior: smooth; }
+
+  body{
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    background: var(--bg);
+    color: var(--cream);
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  h1,h2,h3,h4{
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .mono{ font-family: 'Space Mono', monospace; }
+
+  /* ---------- Layout helpers ---------- */
+  .wrap{ max-width: 1140px; margin: 0 auto; padding: 0 32px; }
+  section{ position: relative; padding: 120px 0; }
+
+  /* ---------- Nav ---------- */
+  nav{
+    position: fixed; top: 18px; left: 0; right: 0; z-index: 100;
+    display: flex; justify-content: center;
+    pointer-events: none;
+  }
+  nav .wrap{
+    pointer-events: auto;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 48px;
+    width: min(880px, calc(100% - 64px));
+    padding: 14px 28px;
+    border-radius: 999px;
+    background: rgba(36,31,27,0.62);
+    backdrop-filter: blur(18px) saturate(140%);
+    border: 1px solid var(--line);
+    border-top: 1px solid rgba(255,255,255,0.14);
+    box-shadow: var(--shadow-3);
+    transition: transform 0.4s var(--ease-out-expo), box-shadow 0.4s ease, background 0.4s ease;
+  }
+  nav .wrap:hover{
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-5);
+    background: rgba(36,31,27,0.78);
+  }
+  .logo{
+    font-family: 'Fraunces', serif;
+    font-weight: 700;
+    font-size: 1.15rem;
+    letter-spacing: -0.01em;
+    color: var(--cream);
+    display: flex; align-items: center; gap: 10px;
+    white-space: nowrap;
+  }
+  .logo .dot{
+    width: 10px; height: 10px; border-radius: 2px;
+    background: var(--coral);
+    transform: rotate(45deg);
+    box-shadow: 0 0 0 4px rgba(240,101,63,0.18);
+    transition: transform 0.5s var(--ease-spring), box-shadow 0.5s ease;
+  }
+  .logo:hover .dot{
+    transform: rotate(225deg) scale(1.15);
+    box-shadow: 0 0 0 6px rgba(240,101,63,0.22);
+  }
+  .navlinks{ display: flex; gap: 30px; font-size: 0.88rem; }
+  .navlinks a{
+    color: var(--cream-dim); text-decoration: none;
+    position: relative; padding-bottom: 4px;
+    transition: color 0.3s var(--ease-silk);
+    white-space: nowrap;
+  }
+  .navlinks a::after{
+    content:''; position:absolute; left:0; bottom:0; width:0; height:1px;
+    background: var(--coral);
+    transition: width 0.35s var(--ease-out-expo);
+  }
+  .navlinks a:hover{ color: var(--cream); }
+  .navlinks a:hover::after{ width: 100%; }
+  .nav-cta{
+    font-family: 'Space Mono', monospace; font-size: 0.74rem;
+    letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--ink); background: var(--coral);
+    padding: 8px 16px; border-radius: 999px;
+    text-decoration: none; white-space: nowrap;
+    transition: transform 0.25s var(--ease-out-expo), box-shadow 0.25s ease, background 0.25s ease;
+    box-shadow: 0 4px 14px rgba(240,101,63,0.3);
+  }
+  .nav-cta:hover{ transform: translateY(-2px) scale(1.03); box-shadow: 0 8px 20px rgba(240,101,63,0.4); background: var(--gold); }
+  .nav-cta:active{ transform: translateY(0) scale(0.98); }
+
+  @media (max-width: 720px){
+    .navlinks{ display: none; }
+    nav .wrap{ justify-content: space-between; gap: 16px; }
+  }
+
+  /* ---------- Hero ---------- */
+  .hero{
+    padding-top: 160px; padding-bottom: 100px;
+    text-align: left;
+    position: relative;
+  }
+  .hero::before{
+    content:'';
+    position: absolute; top: -120px; right: -200px;
+    width: 600px; height: 600px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(240,101,63,0.16), transparent 70%);
+    pointer-events: none;
+  }
+  .eyebrow{
+    display: inline-flex; align-items: center; gap: 10px;
+    font-family: 'Space Mono', monospace; font-size: 0.78rem;
+    letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--coral);
+    border: 1px solid var(--coral-dim);
+    border-radius: 999px;
+    padding: 6px 16px;
+    margin-bottom: 28px;
+    animation: fadeUp 0.8s var(--ease-out-expo) 0.05s both;
+  }
+  .eyebrow .pulse{
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--coral);
+    box-shadow: 0 0 0 0 rgba(240,101,63,0.6);
+    animation: pulse 2.2s infinite;
+  }
+  @keyframes pulse{
+    0%{ box-shadow: 0 0 0 0 rgba(240,101,63,0.5); }
+    70%{ box-shadow: 0 0 0 8px rgba(240,101,63,0); }
+    100%{ box-shadow: 0 0 0 0 rgba(240,101,63,0); }
+  }
+  .hero h1{
+    font-size: clamp(2.6rem, 6vw, 4.6rem);
+    line-height: 1.08;
+    max-width: 880px;
+    font-weight: 600;
+    animation: fadeUp 0.8s var(--ease-out-expo) 0.15s both;
+  }
+  .hero h1 em{
+    font-style: italic;
+    color: var(--coral);
+    font-weight: 600;
+  }
+  .hero p.lead{
+    margin-top: 28px;
+    font-size: 1.18rem;
+    max-width: 620px;
+    color: var(--cream-dim);
+    animation: fadeUp 0.8s var(--ease-out-expo) 0.3s both;
+  }
+  .hero-ctas{
+    margin-top: 40px;
+    display: flex; gap: 16px; flex-wrap: wrap;
+    animation: fadeUp 0.8s var(--ease-out-expo) 0.42s both;
+  }
+  @keyframes fadeUp{
+    from{ opacity: 0; transform: translateY(26px); }
+    to{ opacity: 1; transform: translateY(0); }
+  }
+
+  /* Buttons */
+  .btn{
+    position: relative; overflow: hidden;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-weight: 700; font-size: 0.95rem;
+    padding: 15px 30px; border-radius: 10px;
+    border: none; cursor: pointer;
+    transition: transform 0.18s var(--ease-out-expo), box-shadow 0.18s ease;
+    display: inline-flex; align-items: center; gap: 10px;
+    text-decoration: none;
+  }
+  .btn-primary{
+    background: var(--coral); color: var(--ink);
+    box-shadow: 0 6px 18px rgba(240,101,63,0.35);
+  }
+  .btn-primary:hover{ transform: translateY(-3px); box-shadow: 0 12px 28px rgba(240,101,63,0.45); }
+  .btn-primary:active{ transform: translateY(1px); box-shadow: 0 4px 10px rgba(240,101,63,0.3); }
+  .btn-primary::after{
+    content:''; position:absolute; inset:0;
+    background: linear-gradient(120deg, transparent 30%, rgba(255,255,255,0.35) 50%, transparent 70%);
+    transform: translateX(-100%);
+    transition: transform 0.6s ease;
+  }
+  .btn-primary:hover::after{ transform: translateX(100%); }
+  .btn-ghost{
+    background: transparent; color: var(--cream);
+    border: 1px solid var(--line);
+  }
+  .btn-ghost:hover{ border-color: var(--coral); color: var(--coral); transform: translateY(-3px); }
+  .btn-ghost:active{ transform: translateY(1px); }
+
+  /* ---------- Reveal on scroll ---------- */
+  .reveal{
+    opacity: 0; transform: translateY(36px);
+    transition: opacity 0.9s var(--ease-out-expo), transform 0.9s var(--ease-out-expo);
+  }
+  .reveal.in{ opacity: 1; transform: translateY(0); }
+  .reveal-d1{ transition-delay: 0.08s; }
+  .reveal-d2{ transition-delay: 0.18s; }
+  .reveal-d3{ transition-delay: 0.28s; }
+
+  /* ---------- Section headings ---------- */
+  .kicker{
+    font-family: 'Space Mono', monospace; font-size: 0.78rem;
+    letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--gold); margin-bottom: 14px;
+  }
+  .section-head h2{
+    font-size: clamp(1.9rem, 4vw, 2.8rem);
+    max-width: 720px;
+    margin-bottom: 18px;
+  }
+  .section-head p{
+    color: var(--cream-dim); max-width: 600px; font-size: 1.05rem;
+  }
+
+  /* ---------- Problem section ---------- */
+  .problem{ background: var(--bg-soft); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .problem-grid{
+    margin-top: 60px;
+    display: grid; grid-template-columns: 1fr auto 1fr; gap: 28px;
+    align-items: center;
+  }
+  .problem-card{
+    background: rgba(247,243,234,0.03);
+    border: 1px solid var(--line);
+    border-top: 1px solid rgba(255,255,255,0.12);
+    border-radius: 16px;
+    padding: 32px;
+    box-shadow: var(--shadow-1);
+    transition: transform 0.4s var(--ease-out-expo), box-shadow 0.4s ease;
+  }
+  .problem-card:hover{
+    transform: translateY(-6px) rotateX(2deg);
+    box-shadow: var(--shadow-3);
+  }
+  .problem-card h3{ font-size: 1.25rem; margin-bottom: 10px; color: var(--cream); }
+  .problem-card p{ color: var(--cream-dim); font-size: 0.96rem; }
+  .problem-card .tag{
+    display: inline-block; margin-top: 18px;
+    font-family: 'Space Mono', monospace; font-size: 0.72rem;
+    padding: 5px 12px; border-radius: 999px;
+    letter-spacing: 0.06em; text-transform: uppercase;
+  }
+  .tag-locked{ background: rgba(245,185,66,0.15); color: var(--gold); border: 1px solid rgba(245,185,66,0.3); }
+  .tag-open{ background: rgba(240,101,63,0.15); color: var(--coral); border: 1px solid rgba(240,101,63,0.3); }
+  .vs-icon{
+    width: 56px; height: 56px; border-radius: 50%;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Space Mono', monospace; font-weight: 700;
+    color: var(--cream-dim); font-size: 0.85rem;
+  }
+
+  /* ---------- Analogy section ---------- */
+  .analogy{
+    background: var(--cream); color: var(--ink);
+  }
+  .analogy .kicker{ color: var(--coral-dim); }
+  .analogy .section-head p{ color: #6b5d50; }
+  .analogy-box{
+    margin-top: 56px;
+    display: grid; grid-template-columns: 1.1fr 1fr; gap: 60px;
+    align-items: center;
+  }
+  .analogy-text h3{
+    font-size: 1.6rem; margin-bottom: 16px; color: var(--ink);
+  }
+  .analogy-text p{ color: #6b5d50; font-size: 1.05rem; margin-bottom: 16px; }
+  .analogy-text p strong{ color: var(--ink); }
+  .analogy-visual{
+    background: var(--ink);
+    border-radius: 20px;
+    padding: 40px;
+    box-shadow: var(--shadow-5);
+    position: relative;
+  }
+  .bouncer-row{
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; margin-bottom: 28px;
+  }
+  .bouncer-row:last-child{ margin-bottom: 0; }
+  .bouncer-card{
+    flex: 1; background: rgba(247,243,234,0.05);
+    border: 1px solid rgba(247,243,234,0.1);
+    border-radius: 12px; padding: 18px;
+    text-align: center;
+  }
+  .bouncer-card .label{
+    font-family: 'Space Mono', monospace; font-size: 0.7rem;
+    text-transform: uppercase; letter-spacing: 0.1em;
+    color: var(--cream-dim); margin-bottom: 8px;
+  }
+  .bouncer-card .value{ color: var(--cream); font-weight: 600; font-size: 0.95rem; }
+  .bouncer-card.crossed .value{ text-decoration: line-through; color: #9a8f7e; }
+  .bouncer-card.answer{ background: rgba(240,101,63,0.12); border-color: rgba(240,101,63,0.35); }
+  .bouncer-card.answer .value{ color: var(--coral); font-size: 1.1rem; }
+  .arrow-sep{ color: var(--cream-dim); font-size: 1.4rem; }
+
+  /* ---------- Mini math example ---------- */
+  .minimath{ border-top: 1px solid var(--line); }
+  .minimath .section-head p{ max-width: 680px; }
+  .minimath-steps{
+    margin-top: 48px;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px;
+  }
+  .minimath-step{
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    border-top: 1px solid rgba(255,255,255,0.12);
+    border-radius: 16px; padding: 28px 24px;
+    text-align: center;
+    transition: transform 0.4s var(--ease-out-expo), box-shadow 0.4s ease, border-color 0.4s ease;
+  }
+  .minimath-step:hover{
+    transform: translateY(-6px);
+    box-shadow: var(--shadow-3);
+    border-color: var(--coral-dim);
+  }
+  .minimath-num{
+    width: 36px; height: 36px; border-radius: 10px;
+    background: var(--coral); color: var(--ink);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Space Mono', monospace; font-weight: 700; font-size: 1rem;
+    margin: 0 auto 18px;
+  }
+  .minimath-eq{
+    font-size: 1.25rem; color: var(--cream); margin-bottom: 10px;
+  }
+  .minimath-label{
+    font-family: 'Space Mono', monospace; font-size: 0.74rem;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--gold);
+  }
+  .minimath-explain{
+    margin-top: 36px;
+    color: var(--cream-dim); font-size: 1rem; max-width: 760px;
+  }
+  .minimath-explain strong{ color: var(--cream); }
+  .minimath-explain a{ color: var(--coral); text-decoration: underline; }
+
+  /* ---------- How it works (flow) ---------- */
+  .flow{ border-top: 1px solid var(--line); }
+  .flow-steps{
+    margin-top: 64px;
+    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 24px;
+    position: relative;
+  }
+  .step-card{
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    border-top: 1px solid rgba(255,255,255,0.12);
+    border-radius: 18px; padding: 32px 28px;
+    position: relative; z-index: 1;
+    transition: transform 0.4s var(--ease-out-expo), box-shadow 0.4s ease, border-color 0.4s ease;
+  }
+  .step-card:hover{
+    transform: translateY(-8px);
+    box-shadow: var(--shadow-3);
+    border-color: var(--coral-dim);
+  }
+  .step-num{
+    width: 44px; height: 44px; border-radius: 12px;
+    background: var(--coral); color: var(--ink);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Space Mono', monospace; font-weight: 700; font-size: 1.1rem;
+    margin-bottom: 24px;
+    box-shadow: var(--shadow-1);
+  }
+  .step-card h3{ font-size: 1.2rem; margin-bottom: 10px; }
+  .step-card p{ color: var(--cream-dim); font-size: 0.95rem; }
+  .step-card .who{
+    display: inline-block; margin-top: 16px;
+    font-family: 'Space Mono', monospace; font-size: 0.7rem;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--gold);
+  }
+
+  /* ---------- Built section ---------- */
+  .built{ background: var(--bg-soft); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .built-grid{
+    margin-top: 56px;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px;
+  }
+  .built-card{
+    background: rgba(247,243,234,0.03);
+    border: 1px solid var(--line);
+    border-radius: 16px; padding: 28px;
+    transition: transform 0.4s var(--ease-out-expo), box-shadow 0.4s ease;
+  }
+  .built-card:hover{ transform: translateY(-6px); box-shadow: var(--shadow-3); }
+  .built-card .status{
+    display: flex; align-items: center; gap: 8px;
+    font-family: 'Space Mono', monospace; font-size: 0.7rem;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--coral); margin-bottom: 14px;
+  }
+  .built-card .status svg{ width: 14px; height: 14px; }
+  .built-card h3{ font-size: 1.1rem; margin-bottom: 8px; }
+  .built-card p{ color: var(--cream-dim); font-size: 0.92rem; }
+
+  /* ---------- Screenshots ---------- */
+  .screens{ background: var(--bg); }
+  .screens-grid{
+    margin-top: 56px;
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px;
+  }
+  .screen-card{
+    display: block;
+    background: rgba(247,243,234,0.03);
+    border: 1px solid var(--line);
+    border-radius: 16px; padding: 22px;
+    transition: transform 0.4s var(--ease-out-expo), box-shadow 0.4s ease, border-color 0.4s ease;
+  }
+  .screen-card:hover{ transform: translateY(-6px); box-shadow: var(--shadow-3); border-color: var(--coral-dim); }
+  .screen-card .screen-head{
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .screen-card .screen-head h3{ font-size: 1.15rem; letter-spacing: -0.01em; }
+  .screen-card .screen-arrow{
+    width: 20px; height: 20px; flex-shrink: 0; color: var(--coral);
+    transition: transform 0.3s var(--ease-out-expo);
+  }
+  .screen-card:hover .screen-arrow{ transform: translateX(4px); }
+  .screen-card .screen-img{
+    border-radius: 12px; overflow: hidden;
+    border: 1px solid var(--line);
+    margin-bottom: 16px;
+  }
+  .screen-card .screen-img img{
+    display: block; width: 100%; height: auto;
+    transition: transform 0.5s var(--ease-out-expo);
+  }
+  .screen-card:hover .screen-img img{ transform: scale(1.035); }
+  .screen-card p{ color: var(--cream-dim); font-size: 0.92rem; line-height: 1.6; }
+
+  /* ---------- Why it matters ---------- */
+  .why .section-head{ max-width: 720px; }
+  .why-list{
+    margin-top: 48px;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 20px 48px;
+  }
+  .why-item{
+    display: flex; gap: 16px; align-items: flex-start;
+    padding: 22px 0; border-bottom: 1px solid var(--line);
+  }
+  .why-item .num{
+    font-family: 'Space Mono', monospace; color: var(--gold);
+    font-size: 0.85rem; padding-top: 3px;
+  }
+  .why-item p{ color: var(--cream-dim); font-size: 0.96rem; }
+  .why-item strong{ color: var(--cream); }
+
+  /* ---------- Deep dive CTA ---------- */
+  .deepdive{ padding: 0 0 120px; }
+  .deepdive-card{
+    background: linear-gradient(135deg, var(--bg-soft), var(--bg));
+    border: 1px solid var(--line);
+    border-top: 1px solid rgba(255,255,255,0.12);
+    border-radius: 24px;
+    padding: 56px;
+    display: grid; grid-template-columns: 1.3fr 1fr; gap: 48px;
+    align-items: center;
+    box-shadow: var(--shadow-3);
+    position: relative; overflow: hidden;
+    transition: transform 0.4s var(--ease-out-expo), box-shadow 0.4s ease;
+  }
+  .deepdive-card::before{
+    content:'';
+    position: absolute; top: -80px; left: -80px;
+    width: 280px; height: 280px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(245,185,66,0.12), transparent 70%);
+    pointer-events: none;
+  }
+  .deepdive-card:hover{ transform: translateY(-4px); box-shadow: var(--shadow-5); }
+  .deepdive-text h2{ font-size: clamp(1.7rem, 3.4vw, 2.4rem); margin-bottom: 16px; }
+  .deepdive-text p{ color: var(--cream-dim); font-size: 1rem; margin-bottom: 28px; max-width: 540px; }
+  .deepdive-eq{
+    background: rgba(0,0,0,0.25);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 28px 24px;
+    text-align: center;
+    font-size: 1.05rem;
+    color: var(--gold);
+    letter-spacing: 0.02em;
+  }
+  @media (max-width: 860px){
+    .deepdive-card{ grid-template-columns: 1fr; padding: 36px; }
+  }
+
+  /* ---------- Footer ---------- */
+  footer{
+    padding: 70px 0 50px;
+    border-top: 1px solid var(--line);
+  }
+  .footer-grid{
+    display: flex; justify-content: space-between; align-items: flex-end;
+    flex-wrap: wrap; gap: 32px;
+  }
+  footer .logo{ margin-bottom: 12px; }
+  footer p{ color: var(--cream-dim); font-size: 0.92rem; max-width: 420px; }
+  .footer-meta{ text-align: right; }
+  .footer-meta p{ margin-bottom: 6px; }
+  .footer-meta .mono{ color: var(--coral); font-size: 0.85rem; }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 860px){
+    .problem-grid{ grid-template-columns: 1fr; }
+    .vs-icon{ margin: 0 auto; }
+    .analogy-box{ grid-template-columns: 1fr; gap: 40px; }
+    .flow-steps{ grid-template-columns: 1fr; }
+    .built-grid{ grid-template-columns: 1fr; }
+    .screens-grid{ grid-template-columns: 1fr; }
+    .why-list{ grid-template-columns: 1fr; }
+    .minimath-steps{ grid-template-columns: 1fr; }
+    .footer-grid{ flex-direction: column; align-items: flex-start; }
+    .footer-meta{ text-align: left; }
+    section{ padding: 80px 0; }
+    .hero{ padding-top: 140px; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <div class="logo"><span class="dot"></span> HIPAA · ZKP</div>
+    <div class="navlinks">
+      <a href="#problem">The Problem</a>
+      <a href="#analogy">In Plain English</a>
+      <a href="#flow">How It Works</a>
+      <a href="#built">What's Built</a>
+    </div>
+    <a href="math.html" class="nav-cta">The Math &rarr;</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow"><span class="pulse"></span> Personal project: zero-knowledge proofs meet healthcare</div>
+    <h1>Prove a patient qualifies for a clinical trial, <em>without showing anyone their medical record.</em></h1>
+    <p class="lead">
+      HIPAA-ZKP is a small working system that lets a hospital answer "does this patient
+      qualify for Trial X?" with just <strong>yes or no</strong>. The patient's age,
+      diagnosis codes, lab results, medications, and consent never leave the hospital's side.
+    </p>
+    <div class="hero-ctas">
+      <a href="#analogy" class="btn btn-primary">See the simple explanation</a>
+      <a href="#flow" class="btn btn-ghost">See how it works</a>
+    </div>
+  </div>
+</header>
+
+<section class="problem" id="problem">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div class="kicker">The Problem</div>
+      <h2>Hospitals can't just hand over patient files.</h2>
+      <p>
+        Clinical trial sponsors need to know who qualifies. Hospitals hold the records that
+        could answer that, but HIPAA (and basic patient privacy) means that data isn't
+        supposed to leave the building. Today, that gap is usually closed by trust, paperwork,
+        or risky data-sharing agreements.
+      </p>
+    </div>
+    <div class="problem-grid reveal reveal-d1">
+      <div class="problem-card">
+        <h3>What the hospital has</h3>
+        <p>Full patient record: exact age, diagnosis codes, lab results, medication list, consent forms, identity. Sensitive, protected, and not meant to travel.</p>
+        <span class="tag tag-locked">Stays inside the hospital</span>
+      </div>
+      <div class="vs-icon">VS</div>
+      <div class="problem-card">
+        <h3>What the trial sponsor needs</h3>
+        <p>One bit of information: is this person age 18-65, diagnosed with both E11.9 and I10, has an HbA1c in range, not on warfarin, and did they consent? That's it.</p>
+        <span class="tag tag-open">Just yes / no</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="analogy" id="analogy">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div class="kicker">In Plain English</div>
+      <h2>Think of it like a bouncer checking your ID.</h2>
+    </div>
+    <div class="analogy-box">
+      <div class="analogy-text reveal reveal-d1">
+        <h3>You don't hand over your wallet.</h3>
+        <p>
+          A bouncer at a club doesn't need your home address, your full name, or your driver's
+          license number. They need <strong>one fact</strong>: are you over 21?
+        </p>
+        <p>
+          A <strong>zero-knowledge proof</strong> is the math version of that. The hospital's
+          computer looks at the patient's real record and produces a small "proof"
+          (think of it as a sealed, tamper-proof note) that says <strong>"yes, this patient
+          meets all the trial's rules."</strong>
+        </p>
+        <p>
+          The trial sponsor can check that the note is genuine using math, and gets a
+          <strong>true or false</strong>. They never see the age, the diagnosis codes, the lab
+          results, the medication list, the consent form, or who the patient is.
+        </p>
+      </div>
+      <div class="analogy-visual reveal reveal-d2">
+        <div class="bouncer-row">
+          <div class="bouncer-card crossed">
+            <div class="label">Sponsor sees</div>
+            <div class="value">Age: 34</div>
+          </div>
+          <div class="arrow-sep">&times;</div>
+          <div class="bouncer-card crossed">
+            <div class="label">Sponsor sees</div>
+            <div class="value">Diagnosis: E11.9</div>
+          </div>
+        </div>
+        <div class="bouncer-row">
+          <div class="bouncer-card crossed">
+            <div class="label">Sponsor sees</div>
+            <div class="value">Consent form</div>
+          </div>
+          <div class="arrow-sep">&times;</div>
+          <div class="bouncer-card crossed">
+            <div class="label">Sponsor sees</div>
+            <div class="value">Patient identity</div>
+          </div>
+        </div>
+        <div class="bouncer-row">
+          <div class="bouncer-card crossed">
+            <div class="label">Sponsor sees</div>
+            <div class="value">HbA1c: 8.2%</div>
+          </div>
+          <div class="arrow-sep">&times;</div>
+          <div class="bouncer-card crossed">
+            <div class="label">Sponsor sees</div>
+            <div class="value">Medication list</div>
+          </div>
+        </div>
+        <div class="bouncer-row" style="margin-top: 36px;">
+          <div class="bouncer-card answer" style="flex: 1;">
+            <div class="label">What the sponsor actually receives</div>
+            <div class="value">ELIGIBLE: TRUE</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="minimath" id="minimath">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div class="kicker">A Tiny Taste Of The Math</div>
+      <h2>Every rule becomes "multiply, add, then check."</h2>
+      <p>
+        Before the bouncer analogy, here's the actual shape of the math underneath it. Say a
+        circuit needs to check that <span class="mono">z = x&times;x + y</span> for some hidden
+        numbers x, y, and z. That single check gets broken into three tiny steps, called
+        <strong>gates</strong>:
+      </p>
+    </div>
+    <div class="minimath-steps reveal reveal-d1">
+      <div class="minimath-step">
+        <div class="minimath-num">1</div>
+        <div class="minimath-eq mono">t1 = x &times; x</div>
+        <div class="minimath-label">Multiplication gate</div>
+      </div>
+      <div class="minimath-step">
+        <div class="minimath-num">2</div>
+        <div class="minimath-eq mono">t2 = t1 + y</div>
+        <div class="minimath-label">Addition gate</div>
+      </div>
+      <div class="minimath-step">
+        <div class="minimath-num">3</div>
+        <div class="minimath-eq mono">t2 == z</div>
+        <div class="minimath-label">Equality constraint</div>
+      </div>
+    </div>
+    <p class="minimath-explain reveal reveal-d2">
+      Step 1 takes the hidden number x, multiplies it by itself, and stores the result as t1.
+      Step 2 takes t1 and adds the hidden number y, storing the result as t2. Step 3 doesn't
+      compute anything new, it just checks that t2 and the hidden number z come out equal. If
+      they don't, the proof fails right there, no exceptions and no partial credit.
+    </p>
+    <p class="minimath-explain">
+      The circuit in this project chains together close to a thousand steps like these three,
+      to check things like "is this patient's age between 18 and 65" or "does this hash match
+      the stored commitment." However complicated a rule sounds, underneath it's just a long
+      sequence of multiply, add, and equality-check gates like the ones above.
+      <a href="math.html">See the full chain on the math page &rarr;</a>
+    </p>
+  </div>
+</section>
+
+<section class="flow" id="flow">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div class="kicker">How It Works</div>
+      <h2>Three steps, two computers, zero shared records.</h2>
+      <p>This is the actual flow running in this project right now. It's been tested end to end.</p>
+    </div>
+    <div class="flow-steps">
+      <div class="step-card reveal reveal-d1">
+        <div class="step-num">01</div>
+        <h3>Record stays home</h3>
+        <p>
+          The hospital stores the patient's age, diagnosis codes, lab values, medications, and
+          consent, encrypted, on its own server. This data never travels anywhere.
+        </p>
+        <span class="who">Hospital side</span>
+      </div>
+      <div class="step-card reveal reveal-d2">
+        <div class="step-num">02</div>
+        <h3>A proof gets generated</h3>
+        <p>
+          The hospital's server runs the trial's eligibility rules against the real record and
+          produces a cryptographic proof: a small bundle of numbers that's useless on its own
+          but mathematically tied to a true answer.
+        </p>
+        <span class="who">Hospital side</span>
+      </div>
+      <div class="step-card reveal reveal-d3">
+        <div class="step-num">03</div>
+        <h3>Sponsor checks the proof</h3>
+        <p>
+          The trial sponsor's server runs a quick check on the proof and gets back
+          <strong>eligible: true</strong> or <strong>false</strong>. No age, codes, or identity
+          ever arrive on this side.
+        </p>
+        <span class="who">Sponsor side</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="built" id="built">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div class="kicker">What's Actually Built</div>
+      <h2>Not a mockup. A working system, tested end to end.</h2>
+      <p>Each component verified by running real code, not just describing it.</p>
+    </div>
+    <div class="built-grid">
+      <div class="built-card reveal reveal-d1">
+        <div class="status">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          Working
+        </div>
+        <h3>The proof engine</h3>
+        <p>A Circom circuit checks eight constraints: age range, two required diagnosis codes, consent, a lab value range, and a medication exclusion. They're tied together by a two-stage Poseidon commitment and fed into a Groth16 zk-SNARK proof. Verified against 10 test patients.</p>
+      </div>
+      <div class="built-card reveal reveal-d2">
+        <div class="status">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          Working
+        </div>
+        <h3>Two live servers</h3>
+        <p>A prover service (hospital side, port 3001) and a verifier service (sponsor side, port 3002) running as real APIs, tested with both eligible and ineligible patients.</p>
+      </div>
+      <div class="built-card reveal reveal-d3">
+        <div class="status">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          Working
+        </div>
+        <h3>Patient intake app</h3>
+        <p>A simple Flutter web form where a patient's info is entered, stored, and checked against a trial, with a live "eligible" badge shown right in the browser.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="screens" id="screens">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div class="kicker">See It Run</div>
+      <h2>Screenshots from a real local session.</h2>
+      <p>The provider portal, running against the actual prover and verifier services on localhost. These are real screenshots, not mockups.</p>
+    </div>
+    <div class="screens-grid">
+      <div class="screen-card reveal reveal-d1">
+        <div class="screen-head">
+          <h3>Patient intake</h3>
+          <svg class="screen-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+        </div>
+        <div class="screen-img">
+          <img src="screenshot-intake.png" alt="New intake form showing age, two diagnosis codes, consent, lab value, and a medication chip-input">
+        </div>
+        <p>The intake form now also takes a lab value and a medication list, all hashed into the two-stage Poseidon commitment before the record is stored.</p>
+      </div>
+      <div class="screen-card reveal reveal-d2">
+        <div class="screen-head">
+          <h3>Dashboard overview</h3>
+          <svg class="screen-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+        </div>
+        <div class="screen-img">
+          <img src="screenshot-overview.png" alt="Provider portal overview showing connected prover and verifier services, 5 patients stored, 23 proofs generated">
+        </div>
+        <p>Both services connected (ports 3001/3002), with live counts of patients stored and proofs generated this session.</p>
+      </div>
+      <div class="screen-card reveal reveal-d2">
+        <div class="screen-head">
+          <h3>Patient roster</h3>
+          <svg class="screen-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+        </div>
+        <div class="screen-img">
+          <img src="screenshot-patients.png" alt="Patients table showing patient IDs, Poseidon commitments, and timestamps">
+        </div>
+        <p>Only an ID, a Poseidon commitment, and a timestamp are ever shown. The encrypted record itself never appears here.</p>
+      </div>
+      <div class="screen-card reveal reveal-d1">
+        <div class="screen-head">
+          <h3>A rejected check</h3>
+          <svg class="screen-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+        </div>
+        <div class="screen-img">
+          <img src="screenshot-rejected.png" alt="Verification check form showing a not eligible result with no proof produced">
+        </div>
+        <p>When a record doesn't satisfy the circuit, the prover returns "not eligible" with no proof and no explanation of which rule failed.</p>
+      </div>
+      <div class="screen-card reveal reveal-d2">
+        <div class="screen-head">
+          <h3>A successful proof</h3>
+          <svg class="screen-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+        </div>
+        <div class="screen-img">
+          <img src="screenshot-success.png" alt="Verification check form showing a successful proof generated against the expanded six-signal circuit, ready to send to the verifier">
+        </div>
+        <p>Same flow, but this record satisfies all eight constraints (both diagnosis codes, the lab range, the medication exclusion, age, and consent), so it produces a real Groth16 proof and six public signals, ready to hand to the verifier.</p>
+      </div>
+      <div class="screen-card reveal reveal-d2">
+        <div class="screen-head">
+          <h3>Activity log</h3>
+          <svg class="screen-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+        </div>
+        <div class="screen-img">
+          <img src="screenshot-activity.png" alt="Activity log listing proof generation attempts and their results">
+        </div>
+        <p>Every proof request made during the session, success or not, ends up here as a session-local audit trail.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="why">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div class="kicker">Why This Isn't Just a Toy</div>
+      <h2>What would make this real-world ready.</h2>
+      <p>
+        This project proves the core idea works. Here's the honest gap between "working demo"
+        and "something a hospital could actually use."
+      </p>
+    </div>
+    <div class="why-list">
+      <div class="why-item reveal reveal-d1">
+        <span class="num mono">01</span>
+        <p><strong>Real EHR data</strong>: right now, patient records are entered by hand. A real version would pull from the hospital's existing electronic health record system.</p>
+      </div>
+      <div class="why-item reveal reveal-d1">
+        <span class="num mono">02</span>
+        <p><strong>Separate networks and HTTPS</strong>: the hospital and sponsor servers should run on different machines, talking over encrypted connections, not localhost.</p>
+      </div>
+      <div class="why-item reveal reveal-d2">
+        <span class="num mono">03</span>
+        <p><strong>Key management</strong>: the encryption keys protecting patient data need proper storage (not a plain .env file) and regular rotation.</p>
+      </div>
+      <div class="why-item reveal reveal-d2">
+        <span class="num mono">04</span>
+        <p><strong>Audit logging and rate limits</strong>: every proof request should be logged, and the APIs need protection against abuse or replay attacks.</p>
+      </div>
+      <div class="why-item reveal reveal-d3">
+        <span class="num mono">05</span>
+        <p><strong>Audited trusted setup</strong>: the cryptographic setup ceremony for the proof system should be reviewed by someone outside this project before it ever touches real patient data.</p>
+      </div>
+      <div class="why-item reveal reveal-d3">
+        <span class="num mono">06</span>
+        <p><strong>Scaling to many trials</strong>: the eligibility rules are hardcoded for one trial right now. A real system would support many trials, each with its own rule set.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="deepdive">
+  <div class="wrap">
+    <div class="deepdive-card reveal">
+      <div class="deepdive-text">
+        <div class="kicker">For the curious</div>
+        <h2>What's actually inside that "proof"?</h2>
+        <p>
+          Underneath the bouncer analogy is a real cryptographic construction: arithmetic
+          circuits, a Groth16 zk-SNARK over the BN128 curve, and a Poseidon hash that binds the
+          proof to one patient record. If you want the full derivation (constraints, polynomials,
+          elliptic curve pairings, and all), it's written out step by step.
+        </p>
+        <a href="math.html" class="btn btn-primary">Open the math walkthrough</a>
+      </div>
+      <div class="deepdive-eq mono">
+        e(A,&nbsp;B) = e(&alpha;,&nbsp;&beta;) &middot; e(IC,&nbsp;&gamma;) &middot; e(C,&nbsp;&delta;)
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap footer-grid">
+    <div>
+      <div class="logo"><span class="dot"></span> HIPAA · ZKP</div>
+      <p>
+        A personal project exploring whether zero-knowledge proofs can let hospitals and
+        clinical trial sponsors work together without either side seeing data they shouldn't.
+        Built with Circom, snarkjs, Express, and Flutter.
+      </p>
+    </div>
+    <div class="footer-meta">
+      <p class="mono">All components complete</p>
+      <p>See Progress_JUN11.pdf for the full build log.</p>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // Scroll reveal
+  const revealEls = document.querySelectorAll('.reveal');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting){
+        entry.target.classList.add('in');
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.15 });
+  revealEls.forEach(el => observer.observe(el));
+
+  // 3D tilt on cards
+  document.querySelectorAll('.problem-card, .step-card, .built-card').forEach(card => {
+    card.addEventListener('mousemove', e => {
+      const r = card.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width - 0.5;
+      const y = (e.clientY - r.top) / r.height - 0.5;
+      card.style.transform = `translateY(-6px) perspective(700px) rotateY(${x * 6}deg) rotateX(${y * -6}deg)`;
+    });
+    card.addEventListener('mouseleave', () => {
+      card.style.transition = 'transform 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94), box-shadow 0.4s ease';
+      card.style.transform = 'translateY(0) perspective(700px) rotateY(0deg) rotateX(0deg)';
+    });
+    card.addEventListener('mouseenter', () => {
+      card.style.transition = 'transform 0.1s linear';
+    });
+  });
+</script>
+
+</body>
+</html>

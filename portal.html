@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Provider Portal — HIPAA-ZKP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #241f1b;
+    --bg-soft: #2f2823;
+    --bg-card: rgba(250,246,238,0.03);
+    --cream: #faf6ee;
+    --cream-dim: #c9bcac;
+    --ink: #2a2420;
+    --coral: #f0653f;
+    --coral-dim: #b8472b;
+    --gold: #f5b942;
+    --green: #6fbf8a;
+    --red: #e2645a;
+    --line: rgba(250,246,238,0.10);
+    --shadow-1: 0 1px 3px rgba(0,0,0,0.25), 0 1px 2px rgba(0,0,0,0.35);
+    --shadow-3: 0 14px 32px rgba(0,0,0,0.35), 0 6px 12px rgba(0,0,0,0.25);
+    --shadow-5: 0 26px 60px rgba(0,0,0,0.45), 0 12px 20px rgba(0,0,0,0.3);
+    --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-silk: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  }
+  *{ box-sizing: border-box; margin:0; padding:0; }
+  body{
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    background: var(--bg);
+    color: var(--cream);
+    line-height: 1.6;
+    display: flex;
+    min-height: 100vh;
+  }
+  h1,h2,h3,h4{ font-family: 'Fraunces', serif; font-weight: 600; letter-spacing: -0.01em; }
+  .mono{ font-family: 'Space Mono', monospace; }
+  code, .code{ font-family: 'JetBrains Mono', monospace; }
+  button{ font-family: inherit; cursor: pointer; }
+  input, select, textarea{ font-family: inherit; }
+
+  /* ================= Sidebar ================= */
+  .sidebar{
+    width: 240px; flex-shrink: 0;
+    background: var(--bg-soft);
+    border-right: 1px solid var(--line);
+    display: flex; flex-direction: column;
+    position: sticky; top: 0; height: 100vh;
+    padding: 26px 18px;
+  }
+  .logo{
+    font-family: 'Fraunces', serif; font-weight: 700; font-size: 1.1rem;
+    color: var(--cream); display: flex; align-items: center; gap: 10px;
+    text-decoration: none; padding: 0 8px 24px;
+    border-bottom: 1px solid var(--line); margin-bottom: 18px;
+  }
+  .logo .dot{
+    width: 10px; height: 10px; border-radius: 2px; background: var(--coral);
+    transform: rotate(45deg); box-shadow: 0 0 0 4px rgba(240,101,63,0.18); flex-shrink: 0;
+  }
+  .navgroup-label{
+    font-family: 'Space Mono', monospace; font-size: 0.68rem;
+    letter-spacing: 0.14em; text-transform: uppercase; color: var(--cream-dim);
+    padding: 14px 12px 8px;
+  }
+  .navitem{
+    display: flex; align-items: center; gap: 12px;
+    width: 100%; text-align: left;
+    padding: 11px 12px; border-radius: 10px;
+    background: none; border: none; color: var(--cream-dim);
+    font-size: 0.92rem; font-weight: 500;
+    transition: background 0.25s var(--ease-silk), color 0.25s ease;
+  }
+  .navitem .nav-ico{
+    width: 8px; height: 8px; border-radius: 2px; background: var(--cream-dim);
+    transform: rotate(45deg); flex-shrink: 0; transition: background 0.25s ease, transform 0.4s var(--ease-out-expo);
+  }
+  .navitem:hover{ background: rgba(250,246,238,0.04); color: var(--cream); }
+  .navitem.active{ background: rgba(240,101,63,0.10); color: var(--cream); }
+  .navitem.active .nav-ico{ background: var(--coral); transform: rotate(225deg) scale(1.1); }
+
+  .sidebar-foot{
+    margin-top: auto; padding: 14px 12px 4px; border-top: 1px solid var(--line);
+    font-size: 0.78rem; color: var(--cream-dim);
+  }
+  .sidebar-foot a{ color: var(--coral); text-decoration: none; }
+  .sidebar-foot a:hover{ text-decoration: underline; }
+
+  /* ================= Main ================= */
+  .main{ flex: 1; padding: 36px 44px; max-width: 1180px; }
+  .topbar{
+    display: flex; justify-content: space-between; align-items: flex-start;
+    gap: 24px; margin-bottom: 30px; flex-wrap: wrap;
+  }
+  .topbar h1{ font-size: 1.9rem; }
+  .topbar p.sub{ color: var(--cream-dim); font-size: 0.95rem; margin-top: 6px; max-width: 560px; }
+
+  .status-row{ display: flex; gap: 10px; flex-wrap: wrap; }
+  .status-pill{
+    display: flex; align-items: center; gap: 8px;
+    font-family: 'Space Mono', monospace; font-size: 0.74rem;
+    border: 1px solid var(--line); border-radius: 999px;
+    padding: 7px 14px; background: var(--bg-card); color: var(--cream-dim);
+    white-space: nowrap;
+  }
+  .status-dot{ width: 8px; height: 8px; border-radius: 50%; background: var(--cream-dim); flex-shrink: 0; }
+  .status-pill.ok .status-dot{ background: var(--green); box-shadow: 0 0 8px rgba(111,191,138,0.6); }
+  .status-pill.bad .status-dot{ background: var(--red); box-shadow: 0 0 8px rgba(226,101,90,0.5); }
+  .status-pill.pending .status-dot{ background: var(--gold); }
+  .status-pill button{
+    background: none; border: none; color: var(--coral); font-size: 0.74rem;
+    font-family: 'Space Mono', monospace; padding: 0; margin-left: 4px;
+  }
+
+  .view{ display: none; animation: fadein 0.35s var(--ease-out-expo); }
+  .view.active{ display: block; }
+  @keyframes fadein{ from{ opacity:0; transform: translateY(6px);} to{ opacity:1; transform: translateY(0);} }
+
+  /* ================= Cards / grids ================= */
+  .stat-grid{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-bottom: 32px; }
+  @media (max-width: 1000px){ .stat-grid{ grid-template-columns: repeat(2, 1fr); } }
+  .stat-card{
+    background: var(--bg-card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 20px 22px; transition: transform 0.3s var(--ease-out-expo), border-color 0.3s ease;
+  }
+  .stat-card:hover{ transform: translateY(-3px); border-color: var(--coral-dim); }
+  .stat-card .stat-label{
+    font-family: 'Space Mono', monospace; font-size: 0.7rem; text-transform: uppercase;
+    letter-spacing: 0.1em; color: var(--cream-dim); margin-bottom: 10px;
+  }
+  .stat-card .stat-value{ font-family: 'Fraunces', serif; font-size: 2.1rem; color: var(--coral); }
+  .stat-card .stat-value.gold{ color: var(--gold); }
+  .stat-card .stat-value.green{ color: var(--green); }
+
+  .panel{
+    background: var(--bg-card); border: 1px solid var(--line); border-radius: 16px;
+    padding: 28px 32px; margin-bottom: 24px;
+  }
+  .panel h2{ font-size: 1.25rem; margin-bottom: 6px; }
+  .panel .panel-sub{ color: var(--cream-dim); font-size: 0.9rem; margin-bottom: 22px; }
+  .panel-grid{ display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 32px; align-items: start; }
+  @media (max-width: 940px){ .panel-grid{ grid-template-columns: 1fr; } }
+
+  .note{
+    background: rgba(245,185,66,0.07); border: 1px solid rgba(245,185,66,0.22);
+    border-radius: 12px; padding: 14px 18px; font-size: 0.85rem; color: var(--cream);
+    margin-bottom: 24px;
+  }
+  .note strong{ color: var(--gold); }
+
+  /* ================= Forms ================= */
+  .field{ margin-bottom: 18px; }
+  .field label{
+    display: block; font-size: 0.82rem; font-weight: 600; color: var(--cream);
+    margin-bottom: 7px;
+  }
+  .field .hint{ font-size: 0.78rem; color: var(--cream-dim); margin-top: 6px; }
+  .field input[type=text], .field input[type=number], .field select, .field textarea{
+    width: 100%; padding: 11px 14px; border-radius: 9px;
+    background: rgba(0,0,0,0.22); border: 1px solid var(--line); color: var(--cream);
+    font-size: 0.92rem; transition: border-color 0.25s ease, background 0.25s ease;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus{
+    outline: none; border-color: var(--coral); background: rgba(0,0,0,0.32);
+  }
+  .checkbox-field{ display: flex; align-items: center; gap: 10px; }
+  .checkbox-field input{ width: 18px; height: 18px; accent-color: var(--coral); }
+  .checkbox-field label{ margin-bottom: 0; }
+
+  .btn{
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    border: none; border-radius: 999px; padding: 11px 26px;
+    font-size: 0.88rem; font-weight: 700; transition: transform 0.3s var(--ease-out-expo), box-shadow 0.3s ease, opacity 0.2s ease;
+  }
+  .btn-primary{ background: var(--coral); color: var(--ink); }
+  .btn-primary:hover{ transform: translateY(-2px); box-shadow: var(--shadow-3); }
+  .btn-primary:disabled{ opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+  .btn-secondary{ background: transparent; color: var(--cream); border: 1px solid var(--line); }
+  .btn-secondary:hover{ border-color: var(--coral-dim); color: var(--coral); }
+  .btn-sm{ padding: 7px 16px; font-size: 0.76rem; }
+
+  /* ================= Table ================= */
+  table{ width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+  th{
+    text-align: left; font-family: 'Space Mono', monospace; font-size: 0.7rem;
+    text-transform: uppercase; letter-spacing: 0.08em; color: var(--cream-dim);
+    padding: 10px 14px; border-bottom: 1px solid var(--line);
+  }
+  td{ padding: 13px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  tr:last-child td{ border-bottom: none; }
+  tbody tr{ transition: background 0.2s ease; }
+  tbody tr:hover{ background: rgba(250,246,238,0.025); }
+  td.idcell{ font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; color: var(--cream-dim); }
+  .empty-row td{ text-align: center; color: var(--cream-dim); padding: 32px 14px; font-style: italic; }
+
+  /* ================= Result / badges ================= */
+  .badge{
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: 'Space Mono', monospace; font-size: 0.72rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.06em;
+    padding: 5px 12px; border-radius: 999px;
+  }
+  .badge.eligible{ background: rgba(111,191,138,0.14); color: var(--green); border: 1px solid rgba(111,191,138,0.3); }
+  .badge.ineligible{ background: rgba(226,101,90,0.14); color: var(--red); border: 1px solid rgba(226,101,90,0.3); }
+  .badge.verified{ background: rgba(245,185,66,0.14); color: var(--gold); border: 1px solid rgba(245,185,66,0.3); }
+
+  .result-box{
+    margin-top: 22px; border: 1px solid var(--line); border-radius: 14px;
+    padding: 20px 24px; background: rgba(0,0,0,0.18); display: none;
+  }
+  .result-box.show{ display: block; animation: fadein 0.3s var(--ease-out-expo); }
+  .result-box h4{ font-size: 1rem; margin-bottom: 10px; display: flex; align-items: center; gap: 10px; }
+  .result-box .kv{ font-size: 0.84rem; color: var(--cream-dim); margin: 4px 0; }
+  .result-box .kv strong{ color: var(--cream); }
+  .result-box pre{
+    margin-top: 12px; background: rgba(0,0,0,0.3); border-radius: 10px; padding: 14px 16px;
+    font-family: 'JetBrains Mono', monospace; font-size: 0.74rem; color: var(--cream-dim);
+    overflow-x: auto; max-height: 220px;
+  }
+  .result-box details summary{
+    cursor: pointer; font-family: 'Space Mono', monospace; font-size: 0.74rem;
+    color: var(--coral); margin-top: 10px;
+  }
+
+  /* ================= Activity log ================= */
+  .log-list{ display: flex; flex-direction: column; gap: 10px; }
+  .log-item{
+    display: flex; gap: 14px; align-items: flex-start;
+    border: 1px solid var(--line); border-radius: 12px; padding: 13px 16px;
+    background: rgba(0,0,0,0.12); font-size: 0.86rem;
+  }
+  .log-item .log-time{
+    font-family: 'Space Mono', monospace; font-size: 0.72rem; color: var(--cream-dim);
+    white-space: nowrap; padding-top: 2px;
+  }
+  .log-item .log-dot{ width: 8px; height: 8px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+  .log-dot.info{ background: var(--gold); }
+  .log-dot.success{ background: var(--green); }
+  .log-dot.error{ background: var(--red); }
+  .log-item .log-msg strong{ color: var(--cream); }
+  .log-item .log-msg code{ color: var(--gold); font-size: 0.8rem; }
+
+  /* ================= Diagnosis chips ================= */
+  .chip-input{
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    padding: 9px 10px; border-radius: 9px; background: rgba(0,0,0,0.22);
+    border: 1px solid var(--line); min-height: 46px;
+  }
+  .chip-input:focus-within{ border-color: var(--coral); background: rgba(0,0,0,0.32); }
+  .chip{
+    display: flex; align-items: center; gap: 6px;
+    background: rgba(240,101,63,0.14); border: 1px solid rgba(240,101,63,0.3);
+    color: var(--cream); border-radius: 999px; padding: 4px 6px 4px 12px;
+    font-family: 'JetBrains Mono', monospace; font-size: 0.78rem;
+  }
+  .chip button{
+    background: none; border: none; color: var(--coral); font-size: 0.9rem;
+    width: 18px; height: 18px; border-radius: 50%; display:flex; align-items:center; justify-content:center;
+  }
+  .chip button:hover{ background: rgba(240,101,63,0.25); }
+  .chip-input input{
+    flex: 1; min-width: 120px; border: none; background: none; color: var(--cream);
+    font-size: 0.88rem; padding: 6px; outline: none;
+  }
+
+  @media (max-width: 860px){
+    body{ flex-direction: column; }
+    .sidebar{ width: 100%; height: auto; position: relative; flex-direction: row; flex-wrap: wrap; align-items: center; }
+    .logo{ border-bottom: none; margin-bottom: 0; padding-bottom: 0; flex: 1 1 100%; }
+    .navgroup-label{ display: none; }
+    .navitem{ width: auto; }
+    .sidebar-foot{ display: none; }
+    .main{ padding: 24px; }
+    .stat-grid{ grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <a href="index.html" class="logo"><span class="dot"></span> HIPAA · ZKP</a>
+
+  <div class="navgroup-label">Workspace</div>
+  <button class="navitem active" data-view="overview"><span class="nav-ico"></span> Overview</button>
+  <button class="navitem" data-view="patients"><span class="nav-ico"></span> Patients</button>
+  <button class="navitem" data-view="intake"><span class="nav-ico"></span> New Intake</button>
+  <button class="navitem" data-view="eligibility"><span class="nav-ico"></span> Verification Check</button>
+  <button class="navitem" data-view="activity"><span class="nav-ico"></span> Activity Log</button>
+
+  <div class="navgroup-label">Reference</div>
+  <a class="navitem" href="math.html" style="text-decoration:none;"><span class="nav-ico"></span> The Math</a>
+  <a class="navitem" href="index.html" style="text-decoration:none;"><span class="nav-ico"></span> Overview Page</a>
+
+  <div class="sidebar-foot">
+    Demo portal — talks to your local <a href="#" id="cfg-toggle">prover &amp; verifier</a> services.
+    No real PHI.
+  </div>
+</aside>
+
+<main class="main">
+
+  <!-- ============ OVERVIEW ============ -->
+  <section class="view active" id="view-overview">
+    <div class="topbar">
+      <div>
+        <h1>Provider Portal</h1>
+        <p class="sub">
+          A working front end for the prover &amp; verifier services: store a record, generate a
+          zero-knowledge proof of eligibility, and verify it &mdash; without any party seeing raw
+          patient data they aren't entitled to.
+        </p>
+      </div>
+      <div class="status-row">
+        <span class="status-pill pending" id="status-prover"><span class="status-dot"></span> Prover: checking&hellip;</span>
+        <span class="status-pill pending" id="status-verifier"><span class="status-dot"></span> Verifier: checking&hellip;</span>
+      </div>
+    </div>
+
+    <div class="note" id="cfg-panel" style="display:none;">
+      <strong>Service URLs</strong> &mdash; defaults match <code class="code">.env.example</code>
+      (<code class="code">PROVER_PORT=3001</code>, <code class="code">VERIFIER_PORT=3002</code>).
+      Change these if you've configured different ports, then click Reconnect.
+      <div style="display:flex; gap:14px; margin-top:12px; flex-wrap:wrap;">
+        <div class="field" style="margin-bottom:0; flex:1; min-width:220px;">
+          <label>Prover base URL</label>
+          <input type="text" id="cfg-prover" value="http://localhost:3001">
+        </div>
+        <div class="field" style="margin-bottom:0; flex:1; min-width:220px;">
+          <label>Verifier base URL</label>
+          <input type="text" id="cfg-verifier" value="http://localhost:3002">
+        </div>
+        <div style="display:flex; align-items:flex-end;">
+          <button class="btn btn-secondary btn-sm" id="cfg-reconnect">Reconnect</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="note">
+      <strong>Run it locally:</strong> <code class="code">npm run prover</code> and
+      <code class="code">npm run verifier</code> in two terminals (from the project root), then
+      reload this page. Everything below calls those two services directly from your browser.
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="stat-label">Patients Stored</div>
+        <div class="stat-value" id="stat-patients">&mdash;</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Proofs Generated (session)</div>
+        <div class="stat-value gold" id="stat-proofs">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Verified Eligible (session)</div>
+        <div class="stat-value green" id="stat-verified">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Circuit</div>
+        <div class="stat-value" style="font-size:1.2rem;">Groth16 / BN128</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>How a check flows through this portal</h2>
+      <p class="panel-sub">Each step maps to one real network call &mdash; open your browser's dev tools / network tab to watch it happen.</p>
+      <table>
+        <thead><tr><th>Step</th><th>Where</th><th>Call</th><th>What it returns</th></tr></thead>
+        <tbody>
+          <tr><td>1. Intake</td><td>New Intake</td><td class="idcell">POST /patient</td><td>patient_id + commitment (no PHI returned)</td></tr>
+          <tr><td>2. Generate proof</td><td>Verification Check</td><td class="idcell">POST /eligibility/proof</td><td>Groth16 proof + public signals, or "ineligible"</td></tr>
+          <tr><td>3. Verify proof</td><td>Verification Check</td><td class="idcell">POST /eligibility/verify</td><td>eligible: true/false &mdash; sponsor learns nothing else</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ============ PATIENTS ============ -->
+  <section class="view" id="view-patients">
+    <div class="topbar">
+      <div>
+        <h1>Patients</h1>
+        <p class="sub">Every record is stored AES-256-GCM encrypted at rest. This table shows only what's safe to display: an ID and a Poseidon commitment.</p>
+      </div>
+      <button class="btn btn-secondary btn-sm" id="patients-refresh">Refresh</button>
+    </div>
+
+    <div class="panel">
+      <table>
+        <thead><tr><th>Patient ID</th><th>Commitment (Poseidon hash)</th><th>Stored</th><th></th></tr></thead>
+        <tbody id="patients-tbody">
+          <tr class="empty-row"><td colspan="4">Connect to the prover to load patients.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ============ NEW INTAKE ============ -->
+  <section class="view" id="view-intake">
+    <div class="topbar">
+      <div>
+        <h1>New Intake</h1>
+        <p class="sub">Enter a record once. The prover hashes it with Poseidon, stores it encrypted, and hands back a commitment &mdash; the only thing that's ever shared publicly.</p>
+      </div>
+    </div>
+
+    <div class="panel panel-grid">
+      <div>
+        <h2>Patient record</h2>
+        <p class="panel-sub">This data never leaves the prover service in raw form.</p>
+
+        <form id="intake-form">
+          <div class="field">
+            <label for="intake-age">Age</label>
+            <input type="number" id="intake-age" min="0" max="120" placeholder="e.g. 34" required>
+            <div class="hint">Whole number, 0&ndash;120. The circuit checks age &isin; [18, 65] without revealing it.</div>
+          </div>
+
+          <div class="field">
+            <label for="intake-codes-input">Diagnosis / condition codes</label>
+            <div class="chip-input" id="chip-input">
+              <input type="text" id="intake-codes-input" placeholder="Type an ICD-10 code and press Enter">
+            </div>
+            <div class="hint">e.g. <span class="code">E11.9</span> (Type 2 diabetes). Up to 14 codes. These map to the circuit's <span class="code">diagnosis_codes[]</span>.</div>
+          </div>
+
+          <div class="field checkbox-field">
+            <input type="checkbox" id="intake-consent">
+            <label for="intake-consent">Patient has consented to participate</label>
+          </div>
+
+          <div class="field">
+            <label for="intake-lab-value">Lab value (HbA1c &times; 10)</label>
+            <input type="number" id="intake-lab-value" min="0" max="255" placeholder="e.g. 82 (= 8.2%)" required>
+            <div class="hint">Whole number, 0&ndash;255. The circuit checks this value falls within a trial's required range without revealing it.</div>
+          </div>
+
+          <div class="field">
+            <label for="intake-meds-input">Current medications</label>
+            <div class="chip-input" id="meds-chip-input">
+              <input type="text" id="intake-meds-input" placeholder="Type a medication code and press Enter">
+            </div>
+            <div class="hint">e.g. <span class="code">MET</span>, <span class="code">WARF</span>. Up to 8 codes, 7 characters max each. Leave empty if the patient takes none. These map to the circuit's <span class="code">medication_codes[]</span>.</div>
+          </div>
+
+          <button type="submit" class="btn btn-primary" id="intake-submit">Store record &amp; generate commitment</button>
+        </form>
+
+        <div class="result-box" id="intake-result"></div>
+      </div>
+
+      <div>
+        <h2>What happens here</h2>
+        <p class="panel-sub">No headers needed &mdash; just the request body.</p>
+        <div class="result-box show" style="margin-top:0;">
+          <h4>POST <span class="code">/patient</span></h4>
+          <p class="kv">Sends: <strong>age</strong>, <strong>diagnosis_codes[]</strong>, <strong>consent</strong>, <strong>lab_value</strong>, <strong>medications[]</strong></p>
+          <p class="kv">Server computes a two-stage Poseidon commitment &mdash; <span class="code">hasherA = Poseidon(age, codes[0..13], consent)</span> and <span class="code">hasherB = Poseidon(lab_value, meds[0..7])</span>, then <span class="code">commitment = Poseidon(hasherA, hasherB)</span> &mdash; and stores the record AES-256-GCM encrypted.</p>
+          <p class="kv">Returns: <strong>patient_id</strong> (a UUID) and <strong>commitment</strong> (a field element, safe to make public).</p>
+          <p class="kv" style="margin-top:14px;">Keep the <strong>patient_id</strong> &mdash; you'll use it on the Verification Check page to generate a proof for this record.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ELIGIBILITY / VERIFICATION CHECK ============ -->
+  <section class="view" id="view-eligibility">
+    <div class="topbar">
+      <div>
+        <h1>Verification Check</h1>
+        <p class="sub">
+          Generate a zero-knowledge proof that a stored record satisfies a check &mdash; a trial's
+          eligibility rule, an insurance requirement, or any other "do these private values
+          satisfy these conditions" question &mdash; then verify it as the receiving party would.
+        </p>
+      </div>
+    </div>
+
+    <div class="panel panel-grid">
+      <div>
+        <h2>1. Generate proof (prover side)</h2>
+        <p class="panel-sub">Runs entirely against your local prover. The private record never leaves it.</p>
+
+        <form id="proof-form">
+          <div class="field">
+            <label for="proof-patient">Patient</label>
+            <select id="proof-patient">
+              <option value="">Select a patient&hellip;</option>
+            </select>
+            <div class="hint">Populated from the Patients list. You can also type a Patient ID manually below.</div>
+          </div>
+          <div class="field">
+            <label for="proof-patient-manual">Patient ID (manual override)</label>
+            <input type="text" id="proof-patient-manual" placeholder="uuid&hellip;">
+          </div>
+          <div class="field">
+            <label for="proof-check-id">Check / Trial ID</label>
+            <input type="text" id="proof-check-id" placeholder="e.g. trial-NSCLC-204 or insurance-check-001" required>
+            <div class="hint">Any identifier for this verification request &mdash; echoed back unchanged.</div>
+          </div>
+          <div class="field">
+            <label for="proof-target-code">Required code #1</label>
+            <input type="text" id="proof-target-code" placeholder="e.g. E11.9" required>
+            <div class="hint">Must be present in the patient's diagnosis list (exact match).</div>
+          </div>
+          <div class="field">
+            <label for="proof-target-code-2">Required code #2</label>
+            <input type="text" id="proof-target-code-2" placeholder="e.g. I10" required>
+            <div class="hint">A second required code &mdash; both must be present (AND logic), e.g. a comorbidity requirement.</div>
+          </div>
+          <div class="field" style="display:flex; gap:14px;">
+            <div style="flex:1;">
+              <label for="proof-lab-min">Lab value min</label>
+              <input type="number" id="proof-lab-min" placeholder="e.g. 70" required>
+            </div>
+            <div style="flex:1;">
+              <label for="proof-lab-max">Lab value max</label>
+              <input type="number" id="proof-lab-max" placeholder="e.g. 100" required>
+            </div>
+          </div>
+          <div class="hint" style="margin-top:-12px; margin-bottom:18px;">The patient's stored lab value must fall in [min, max] (e.g. HbA1c &times; 10).</div>
+          <div class="field">
+            <label for="proof-excluded-med">Excluded medication</label>
+            <input type="text" id="proof-excluded-med" placeholder="e.g. WARF" required>
+            <div class="hint">The patient must NOT be taking this medication. Use a code that matches none of their medications if the trial has no exclusion.</div>
+          </div>
+          <button type="submit" class="btn btn-primary" id="proof-submit">Generate proof</button>
+        </form>
+
+        <div class="result-box" id="proof-result"></div>
+      </div>
+
+      <div>
+        <h2>2. Verify proof (sponsor side)</h2>
+        <p class="panel-sub">Simulates a separate party who only ever receives the proof &mdash; never the record.</p>
+
+        <div class="result-box show" style="margin-top:0;">
+          <h4>POST <span class="code">/eligibility/verify</span></h4>
+          <p class="kv">Receives only: <strong>proof</strong>, <strong>public_signals</strong> (6 field elements: commitment, both required codes, lab range min/max, and the excluded medication code), and the check ID.</p>
+          <p class="kv">Runs one pairing check: <span class="code">e(A,B) = e(&alpha;,&beta;)&middot;e(IC,&gamma;)&middot;e(C,&delta;)</span>.</p>
+          <p class="kv">Returns <strong>eligible: true/false</strong> and a timestamp. Nothing about age, codes, consent, lab value, or medications ever appears here &mdash; by construction, not by policy.</p>
+        </div>
+
+        <div class="result-box" id="verify-result"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ACTIVITY LOG ============ -->
+  <section class="view" id="view-activity">
+    <div class="topbar">
+      <div>
+        <h1>Activity Log</h1>
+        <p class="sub">A session-local audit trail of every call this portal made &mdash; for transparency, not persistence. Clears on reload.</p>
+      </div>
+      <button class="btn btn-secondary btn-sm" id="activity-clear">Clear</button>
+    </div>
+    <div class="panel">
+      <div class="log-list" id="log-list">
+        <div class="log-item"><span class="log-dot info"></span><span class="log-time">&ndash;</span><span class="log-msg">Waiting for activity&hellip;</span></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------------------------------------------------------------------
+  // Config
+  // ---------------------------------------------------------------------
+  const cfg = {
+    prover: "http://localhost:3001",
+    verifier: "http://localhost:3002",
+  };
+  const MAX_CODES = 14;
+  const MAX_MEDS = 8;
+
+  const els = {
+    proverStatus: document.getElementById("status-prover"),
+    verifierStatus: document.getElementById("status-verifier"),
+    cfgPanel: document.getElementById("cfg-panel"),
+    cfgToggle: document.getElementById("cfg-toggle"),
+    cfgProver: document.getElementById("cfg-prover"),
+    cfgVerifier: document.getElementById("cfg-verifier"),
+    cfgReconnect: document.getElementById("cfg-reconnect"),
+    statPatients: document.getElementById("stat-patients"),
+    statProofs: document.getElementById("stat-proofs"),
+    statVerified: document.getElementById("stat-verified"),
+    patientsTbody: document.getElementById("patients-tbody"),
+    patientsRefresh: document.getElementById("patients-refresh"),
+    chipInput: document.getElementById("chip-input"),
+    codesInput: document.getElementById("intake-codes-input"),
+    medsChipInput: document.getElementById("meds-chip-input"),
+    medsInput: document.getElementById("intake-meds-input"),
+    intakeLabValue: document.getElementById("intake-lab-value"),
+    intakeForm: document.getElementById("intake-form"),
+    intakeSubmit: document.getElementById("intake-submit"),
+    intakeResult: document.getElementById("intake-result"),
+    proofForm: document.getElementById("proof-form"),
+    proofSubmit: document.getElementById("proof-submit"),
+    proofResult: document.getElementById("proof-result"),
+    proofPatientSelect: document.getElementById("proof-patient"),
+    proofPatientManual: document.getElementById("proof-patient-manual"),
+    proofCheckId: document.getElementById("proof-check-id"),
+    proofTargetCode: document.getElementById("proof-target-code"),
+    proofTargetCode2: document.getElementById("proof-target-code-2"),
+    proofLabMin: document.getElementById("proof-lab-min"),
+    proofLabMax: document.getElementById("proof-lab-max"),
+    proofExcludedMed: document.getElementById("proof-excluded-med"),
+    verifyResult: document.getElementById("verify-result"),
+    logList: document.getElementById("log-list"),
+    activityClear: document.getElementById("activity-clear"),
+  };
+
+  let session = { proofs: 0, verified: 0, lastProof: null };
+  let diagnosisCodes = [];
+  let medicationCodes = [];
+  let activityLog = [];
+
+  // ---------------------------------------------------------------------
+  // Navigation
+  // ---------------------------------------------------------------------
+  document.querySelectorAll(".navitem[data-view]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".navitem[data-view]").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("view-" + btn.dataset.view).classList.add("active");
+      if (btn.dataset.view === "patients") loadPatients();
+    });
+  });
+
+  els.cfgToggle.addEventListener("click", (e) => {
+    e.preventDefault();
+    els.cfgPanel.style.display = els.cfgPanel.style.display === "none" ? "block" : "none";
+  });
+  els.cfgReconnect.addEventListener("click", () => {
+    cfg.prover = els.cfgProver.value.trim().replace(/\/+$/, "");
+    cfg.verifier = els.cfgVerifier.value.trim().replace(/\/+$/, "");
+    checkHealth();
+    loadPatients();
+  });
+
+  // ---------------------------------------------------------------------
+  // Activity log
+  // ---------------------------------------------------------------------
+  function logEvent(type, html) {
+    activityLog.unshift({ time: new Date().toLocaleTimeString(), type, html });
+    renderLog();
+  }
+  function renderLog() {
+    if (activityLog.length === 0) {
+      els.logList.innerHTML = '<div class="log-item"><span class="log-dot info"></span><span class="log-time">&ndash;</span><span class="log-msg">Waiting for activity&hellip;</span></div>';
+      return;
+    }
+    els.logList.innerHTML = activityLog.map(e =>
+      `<div class="log-item"><span class="log-dot ${e.type}"></span><span class="log-time">${e.time}</span><span class="log-msg">${e.html}</span></div>`
+    ).join("");
+  }
+  els.activityClear.addEventListener("click", () => { activityLog = []; renderLog(); });
+
+  // ---------------------------------------------------------------------
+  // Health checks
+  // ---------------------------------------------------------------------
+  async function pingHealth(base) {
+    try {
+      const res = await fetch(base + "/health", { method: "GET" });
+      if (!res.ok) return false;
+      const data = await res.json();
+      return data && data.status === "ok";
+    } catch (_e) {
+      return false;
+    }
+  }
+
+  async function checkHealth() {
+    setStatus(els.proverStatus, "pending", "Prover: checking…");
+    setStatus(els.verifierStatus, "pending", "Verifier: checking…");
+
+    const [pOk, vOk] = await Promise.all([pingHealth(cfg.prover), pingHealth(cfg.verifier)]);
+
+    setStatus(els.proverStatus, pOk ? "ok" : "bad",
+      pOk ? `Prover: connected (${cfg.prover})` : `Prover: offline (${cfg.prover})`);
+    setStatus(els.verifierStatus, vOk ? "ok" : "bad",
+      vOk ? `Verifier: connected (${cfg.verifier})` : `Verifier: offline (${cfg.verifier})`);
+
+    if (pOk) loadPatients();
+  }
+
+  function setStatus(el, kind, text) {
+    el.className = "status-pill " + kind;
+    el.innerHTML = '<span class="status-dot"></span> ' + text;
+  }
+
+  // ---------------------------------------------------------------------
+  // Patients list
+  // ---------------------------------------------------------------------
+  async function loadPatients() {
+    try {
+      const res = await fetch(cfg.prover + "/patient");
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      renderPatients(data.patients || []);
+    } catch (err) {
+      els.patientsTbody.innerHTML =
+        `<tr class="empty-row"><td colspan="4">Couldn't reach the prover at ${cfg.prover}. Start it with <code class="code">npm run prover</code> and click Refresh.</td></tr>`;
+      els.statPatients.textContent = "—";
+    }
+  }
+
+  function renderPatients(patients) {
+    els.statPatients.textContent = patients.length;
+
+    if (patients.length === 0) {
+      els.patientsTbody.innerHTML = '<tr class="empty-row"><td colspan="4">No patients stored yet. Add one from "New Intake".</td></tr>';
+    } else {
+      els.patientsTbody.innerHTML = patients.map(p => `
+        <tr>
+          <td class="idcell">${p.patient_id}</td>
+          <td class="idcell">${truncateMid(p.commitment, 10, 8)}</td>
+          <td>${formatTimestamp(p.created_at)}</td>
+          <td><button class="btn btn-secondary btn-sm use-patient" data-id="${p.patient_id}">Use for check</button></td>
+        </tr>
+      `).join("");
+    }
+
+    // Populate the proof form's patient dropdown
+    els.proofPatientSelect.innerHTML = '<option value="">Select a patient…</option>' +
+      patients.map(p => `<option value="${p.patient_id}">${truncateMid(p.patient_id, 8, 4)} — ${formatTimestamp(p.created_at)}</option>`).join("");
+
+    document.querySelectorAll(".use-patient").forEach(btn => {
+      btn.addEventListener("click", () => {
+        els.proofPatientSelect.value = btn.dataset.id;
+        document.querySelectorAll(".navitem[data-view]").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+        document.querySelector('.navitem[data-view="eligibility"]').classList.add("active");
+        document.getElementById("view-eligibility").classList.add("active");
+      });
+    });
+  }
+
+  function truncateMid(str, head, tail) {
+    if (!str) return "";
+    if (str.length <= head + tail + 3) return str;
+    return str.slice(0, head) + "…" + str.slice(-tail);
+  }
+  function formatTimestamp(unixSeconds) {
+    if (!unixSeconds) return "—";
+    const d = new Date(unixSeconds * 1000);
+    return d.toLocaleString();
+  }
+
+  els.patientsRefresh.addEventListener("click", loadPatients);
+
+  // ---------------------------------------------------------------------
+  // Diagnosis code chip input
+  // ---------------------------------------------------------------------
+  function renderChips() {
+    els.chipInput.querySelectorAll(".chip").forEach(c => c.remove());
+    diagnosisCodes.forEach((code, i) => {
+      const chip = document.createElement("span");
+      chip.className = "chip";
+      chip.innerHTML = `${code} <button type="button" data-i="${i}" aria-label="Remove">&times;</button>`;
+      chip.querySelector("button").addEventListener("click", () => {
+        diagnosisCodes.splice(i, 1);
+        renderChips();
+      });
+      els.chipInput.insertBefore(chip, els.codesInput);
+    });
+  }
+  els.codesInput.addEventListener("keydown", (e) => {
+    if ((e.key === "Enter" || e.key === ",") && els.codesInput.value.trim()) {
+      e.preventDefault();
+      const code = els.codesInput.value.trim().toUpperCase();
+      if (diagnosisCodes.length < MAX_CODES && !diagnosisCodes.includes(code)) {
+        diagnosisCodes.push(code);
+        renderChips();
+      }
+      els.codesInput.value = "";
+    } else if (e.key === "Backspace" && !els.codesInput.value && diagnosisCodes.length) {
+      diagnosisCodes.pop();
+      renderChips();
+    }
+  });
+
+  // ---------------------------------------------------------------------
+  // Medication code chip input
+  // ---------------------------------------------------------------------
+  function renderMedChips() {
+    els.medsChipInput.querySelectorAll(".chip").forEach(c => c.remove());
+    medicationCodes.forEach((code, i) => {
+      const chip = document.createElement("span");
+      chip.className = "chip";
+      chip.innerHTML = `${code} <button type="button" data-i="${i}" aria-label="Remove">&times;</button>`;
+      chip.querySelector("button").addEventListener("click", () => {
+        medicationCodes.splice(i, 1);
+        renderMedChips();
+      });
+      els.medsChipInput.insertBefore(chip, els.medsInput);
+    });
+  }
+  els.medsInput.addEventListener("keydown", (e) => {
+    if ((e.key === "Enter" || e.key === ",") && els.medsInput.value.trim()) {
+      e.preventDefault();
+      const code = els.medsInput.value.trim().toUpperCase().slice(0, 7);
+      if (medicationCodes.length < MAX_MEDS && !medicationCodes.includes(code)) {
+        medicationCodes.push(code);
+        renderMedChips();
+      }
+      els.medsInput.value = "";
+    } else if (e.key === "Backspace" && !els.medsInput.value && medicationCodes.length) {
+      medicationCodes.pop();
+      renderMedChips();
+    }
+  });
+
+  // ---------------------------------------------------------------------
+  // New Intake form
+  // ---------------------------------------------------------------------
+  els.intakeForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const age = parseInt(document.getElementById("intake-age").value, 10);
+    const consent = document.getElementById("intake-consent").checked;
+    const lab_value = parseInt(els.intakeLabValue.value, 10);
+
+    // If the user typed a code but didn't press Enter/comma to chip it,
+    // commit it now instead of silently dropping it.
+    const pending = els.codesInput.value.trim();
+    if (pending) {
+      const code = pending.toUpperCase();
+      if (diagnosisCodes.length < MAX_CODES && !diagnosisCodes.includes(code)) {
+        diagnosisCodes.push(code);
+        renderChips();
+      }
+      els.codesInput.value = "";
+    }
+
+    const pendingMed = els.medsInput.value.trim();
+    if (pendingMed) {
+      const code = pendingMed.toUpperCase().slice(0, 7);
+      if (medicationCodes.length < MAX_MEDS && !medicationCodes.includes(code)) {
+        medicationCodes.push(code);
+        renderMedChips();
+      }
+      els.medsInput.value = "";
+    }
+
+    if (diagnosisCodes.length === 0) {
+      showResult(els.intakeResult, "ineligible", "Add at least one diagnosis/condition code before submitting.");
+      return;
+    }
+
+    if (Number.isNaN(lab_value)) {
+      showResult(els.intakeResult, "ineligible", "Enter a lab value (0–255) before submitting.");
+      return;
+    }
+
+    els.intakeSubmit.disabled = true;
+    els.intakeSubmit.textContent = "Submitting…";
+
+    try {
+      const res = await fetch(cfg.prover + "/patient", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ age, diagnosis_codes: diagnosisCodes, consent, lab_value, medications: medicationCodes }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        showResult(els.intakeResult, "ineligible",
+          `<h4>Validation failed</h4><p class="kv">${(data.details || [data.error]).join("<br>")}</p>`, true);
+        logEvent("error", `Intake failed: ${(data.details || [data.error]).join(", ")}`);
+        return;
+      }
+
+      showResult(els.intakeResult, "eligible", `
+        <h4><span class="badge eligible">Stored</span> Record saved</h4>
+        <p class="kv"><strong>Patient ID:</strong> <span class="code">${data.patient_id}</span></p>
+        <p class="kv"><strong>Commitment:</strong> <span class="code">${truncateMid(data.commitment, 16, 12)}</span></p>
+        <p class="kv">Copy the Patient ID above, or find it later in the Patients tab, to run a verification check.</p>
+      `, true);
+
+      logEvent("success", `Stored new patient <code>${truncateMid(data.patient_id, 8, 4)}</code> &mdash; commitment <code>${truncateMid(data.commitment, 8, 4)}</code>`);
+
+      // Reset form
+      document.getElementById("intake-age").value = "";
+      document.getElementById("intake-consent").checked = false;
+      els.intakeLabValue.value = "";
+      diagnosisCodes = [];
+      medicationCodes = [];
+      renderChips();
+      renderMedChips();
+      loadPatients();
+    } catch (err) {
+      showResult(els.intakeResult, "ineligible", `<h4>Couldn't reach the prover</h4><p class="kv">${cfg.prover} &mdash; is it running? (<span class="code">npm run prover</span>)</p>`, true);
+      logEvent("error", "Intake request failed: prover unreachable");
+    } finally {
+      els.intakeSubmit.disabled = false;
+      els.intakeSubmit.textContent = "Store record & generate commitment";
+    }
+  });
+
+  // ---------------------------------------------------------------------
+  // Generate proof
+  // ---------------------------------------------------------------------
+  els.proofForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const patientId = (els.proofPatientManual.value.trim() || els.proofPatientSelect.value).trim();
+    const checkId = els.proofCheckId.value.trim();
+    const targetCode = els.proofTargetCode.value.trim();
+    const targetCode2 = els.proofTargetCode2.value.trim();
+    const labMin = parseInt(els.proofLabMin.value, 10);
+    const labMax = parseInt(els.proofLabMax.value, 10);
+    const excludedMedication = els.proofExcludedMed.value.trim();
+
+    els.verifyResult.classList.remove("show");
+    els.verifyResult.innerHTML = "";
+
+    if (!patientId) {
+      showResult(els.proofResult, "ineligible", "Select a patient or enter a Patient ID.");
+      return;
+    }
+
+    if (Number.isNaN(labMin) || Number.isNaN(labMax)) {
+      showResult(els.proofResult, "ineligible", "Enter both a lab value min and max.");
+      return;
+    }
+
+    els.proofSubmit.disabled = true;
+    els.proofSubmit.textContent = "Generating proof… (this runs the circuit, may take a few seconds)";
+
+    try {
+      const res = await fetch(cfg.prover + "/eligibility/proof", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          patient_id: patientId,
+          target_code: targetCode,
+          target_code_2: targetCode2,
+          lab_min: labMin,
+          lab_max: labMax,
+          excluded_medication: excludedMedication,
+          trial_id: checkId,
+        }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        showResult(els.proofResult, "ineligible", `<h4>Request failed</h4><p class="kv">${data.error || "Unknown error"}</p>`, true);
+        logEvent("error", `Proof request failed for <code>${truncateMid(patientId, 8, 4)}</code>: ${data.error || "unknown error"}`);
+        return;
+      }
+
+      session.proofs++;
+      els.statProofs.textContent = session.proofs;
+
+      if (data.eligible === false || !data.proof) {
+        showResult(els.proofResult, "ineligible", `
+          <h4><span class="badge ineligible">Not eligible</span></h4>
+          <p class="kv">${data.reason || "This record does not satisfy the circuit's constraints for this check."}</p>
+          <p class="kv">No proof was produced &mdash; there's nothing to verify, and the prover does not reveal which constraint failed.</p>
+        `, true);
+        logEvent("info", `Proof generation for <code>${truncateMid(patientId, 8, 4)}</code> resulted in <strong>not eligible</strong> (check: ${escapeHtml(checkId)})`);
+        session.lastProof = null;
+        return;
+      }
+
+      session.lastProof = { proof: data.proof, public_signals: data.public_signals, trial_id: data.trial_id };
+
+      showResult(els.proofResult, "eligible", `
+        <h4><span class="badge eligible">Proof generated</span></h4>
+        <p class="kv"><strong>Check ID:</strong> <span class="code">${escapeHtml(data.trial_id)}</span></p>
+        <p class="kv"><strong>Public signals:</strong> commitment, both required codes, lab range min/max, and excluded medication code (6 values)</p>
+        <details>
+          <summary>View raw proof JSON (3 curve points, ~256 bytes)</summary>
+          <pre>${escapeHtml(JSON.stringify(data.proof, null, 2))}</pre>
+        </details>
+        <details>
+          <summary>View public signals</summary>
+          <pre>${escapeHtml(JSON.stringify(data.public_signals, null, 2))}</pre>
+        </details>
+        <div style="margin-top:16px;">
+          <button class="btn btn-primary btn-sm" id="run-verify">Send to verifier &rarr;</button>
+        </div>
+      `, true);
+
+      logEvent("success", `Generated proof for <code>${truncateMid(patientId, 8, 4)}</code> (check: ${escapeHtml(checkId)}) &mdash; ready to verify`);
+
+      document.getElementById("run-verify").addEventListener("click", runVerify);
+    } catch (err) {
+      showResult(els.proofResult, "ineligible", `<h4>Couldn't reach the prover</h4><p class="kv">${cfg.prover} &mdash; is it running? (<span class="code">npm run prover</span>). Note proof generation can take a few seconds.</p>`, true);
+      logEvent("error", "Proof request failed: prover unreachable");
+    } finally {
+      els.proofSubmit.disabled = false;
+      els.proofSubmit.textContent = "Generate proof";
+    }
+  });
+
+  // ---------------------------------------------------------------------
+  // Verify proof
+  // ---------------------------------------------------------------------
+  async function runVerify() {
+    if (!session.lastProof) return;
+    const btn = document.getElementById("run-verify");
+    if (btn) { btn.disabled = true; btn.textContent = "Verifying…"; }
+
+    try {
+      const res = await fetch(cfg.verifier + "/eligibility/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(session.lastProof),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        showResult(els.verifyResult, "ineligible", `<h4>Verification failed</h4><p class="kv">${data.error || "Unknown error"}</p>`, true);
+        logEvent("error", `Verification call failed: ${data.error || "unknown error"}`);
+        return;
+      }
+
+      if (data.eligible) session.statVerifiedInc();
+
+      showResult(els.verifyResult, data.eligible ? "eligible" : "ineligible", `
+        <h4><span class="badge ${data.eligible ? "verified" : "ineligible"}">${data.eligible ? "Verified — Eligible" : "Verified — Not eligible"}</span></h4>
+        <p class="kv"><strong>Check ID:</strong> <span class="code">${escapeHtml(data.trial_id)}</span></p>
+        <p class="kv"><strong>Verified at:</strong> ${new Date(data.verified_at).toLocaleString()}</p>
+        <p class="kv">The verifier saw only the proof and six public field elements. It received no age, diagnosis codes, consent, lab value, medications, or identity.</p>
+      `, true);
+
+      logEvent(data.eligible ? "success" : "info", `Verifier confirmed <strong>${data.eligible ? "eligible" : "not eligible"}</strong> for check <code>${escapeHtml(data.trial_id)}</code>`);
+    } catch (err) {
+      showResult(els.verifyResult, "ineligible", `<h4>Couldn't reach the verifier</h4><p class="kv">${cfg.verifier} &mdash; is it running? (<span class="code">npm run verifier</span>)</p>`, true);
+      logEvent("error", "Verify request failed: verifier unreachable");
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = "Send to verifier →"; }
+    }
+  }
+
+  session.statVerifiedInc = function() {
+    session.verified++;
+    els.statVerified.textContent = session.verified;
+  };
+
+  // ---------------------------------------------------------------------
+  // Helpers
+  // ---------------------------------------------------------------------
+  function showResult(el, kind, html, isHtml) {
+    el.innerHTML = isHtml ? html : `<p class="kv">${html}</p>`;
+    el.classList.add("show");
+  }
+  function escapeHtml(str) {
+    if (str === undefined || str === null) return "";
+    return String(str).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[c]));
+  }
+
+  // ---------------------------------------------------------------------
+  // Init
+  // ---------------------------------------------------------------------
+  renderChips();
+  renderLog();
+  checkHealth();
+})();
+</script>
+
+</body>
+</html>

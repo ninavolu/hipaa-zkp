@@ -1,0 +1,6 @@
+# Add these to your existing pubspec.yaml under dependencies:
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.2.0          # HTTP client for API calls
+  # uuid is not needed client-side — patient_id comes from the server

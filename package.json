@@ -1,0 +1,26 @@
+{
+  "name": "hipaa-zkp-mvp",
+  "version": "1.0.0",
+  "description": "HIPAA-aware ZKP layer for clinical trial eligibility — no PHI leaves the hospital boundary",
+  "scripts": {
+    "setup": "bash scripts/setup_circuit.sh",
+    "prover": "node prover/app.js",
+    "verifier": "node verifier/app.js",
+    "test": "node scripts/prototype_flow.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^12.10.0",
+    "circomlib": "^2.0.5",
+    "circomlibjs": "^0.1.7",
+    "dotenv": "^16.4.5",
+    "express": "^4.18.3",
+    "snarkjs": "^0.7.4",
+    "uuid": "^9.0.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "devDependencies": {
+    "circom2": "^0.2.22"
+  }
+}
